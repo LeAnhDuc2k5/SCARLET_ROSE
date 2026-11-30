@@ -24,3 +24,9 @@ coverage/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Next.js generated declarations
+apps/web/next-env.d.ts

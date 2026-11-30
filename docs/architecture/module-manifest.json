@@ -1,7 +1,7 @@
 {
   "project": "SCARLET ROSE",
   "designDate": "2026-11-30",
-  "status": "oop-design",
+  "status": "frontend-homepage-prototype-backend-oop-design",
   "scope": {
     "stores": 1,
     "onlineWarehouses": 1,
@@ -11,7 +11,8 @@
       "cod",
       "bank_transfer"
     ],
-    "highResolutionOriginalsPreserved": true
+    "highResolutionOriginalsPreserved": true,
+    "productAudience": "women-only"
   },
   "architecture": "oop-modular-monolith-clean-architecture",
   "modules": [
@@ -1767,10 +1768,11 @@
     ],
     "publicEntry": "public/index.ts",
     "compositionEntry": "wiring.ts",
-    "runtimeSourceCreated": false
+    "runtimeSourceCreated": true,
+    "backendModuleSourceCreated": false
   },
   "dependencyPolicy": {
-    "enforcementStatus": "planned-until-application-source-exists",
+    "enforcementStatus": "planned-for-backend-modules",
     "domain": [
       "own-domain",
       "pure-shared-kernel"
@@ -2218,5 +2220,16 @@
         9
       ]
     }
-  ]
+  ],
+  "frontendStatus": {
+    "app": "apps/web",
+    "stage": "homepage-prototype",
+    "womenOnly": true,
+    "localDemoCatalog": true,
+    "localStorageCart": true,
+    "supabaseConnected": false,
+    "authenticationConnected": false,
+    "checkoutImplemented": false,
+    "loadTestCompleted": false
+  }
 }

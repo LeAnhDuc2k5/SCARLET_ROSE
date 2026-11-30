@@ -1,0 +1,27 @@
+{
+  "/images/hero": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [960, 1536]
+  },
+  "/images/product-navy": {
+    "width": 1086,
+    "height": 1448,
+    "widths": [480, 960, 1086]
+  },
+  "/images/product-ivory": {
+    "width": 1086,
+    "height": 1448,
+    "widths": [480, 960, 1086]
+  },
+  "/images/product-dress": {
+    "width": 1086,
+    "height": 1448,
+    "widths": [480, 960, 1086]
+  },
+  "/images/product-trousers": {
+    "width": 1086,
+    "height": 1448,
+    "widths": [480, 960, 1086]
+  }
+}

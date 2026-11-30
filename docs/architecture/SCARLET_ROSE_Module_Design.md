@@ -4,7 +4,7 @@ Ngày thiết kế 30 tháng 11 năm 2026. Phạm vi là một cửa hàng SCARL
 
 Chia thành 17 module nghiệp vụ theo OOP, SOLID và Clean Architecture trong một modular monolith, dùng chung Supabase PostgreSQL. Web, worker ảnh và worker nghiệp vụ có tiến trình triển khai riêng. Việc tăng instance, worker hoặc compute không đổi hợp đồng nghiệp vụ. Năng lực 1.000 người chỉ được xác nhận sau kiểm thử trên cấu hình thực tế.
 
-Đây là thiết kế module để triển khai mã nguồn. Tên bảng, hàm, đường dẫn và sự kiện bên dưới là hợp đồng dự kiến; chưa tạo database, API, trang web hoặc tài nguyên cloud.
+Đây là thiết kế module nghiệp vụ để triển khai backend. Tên bảng, hàm, đường dẫn và sự kiện bên dưới là hợp đồng dự kiến; chưa tạo database, API hoặc tài nguyên cloud. Trang chủ thời trang nữ đã có bản frontend demo trong apps/web; xem README để chạy. Các component frontend chưa phải phần triển khai 17 module backend.
 
 ## Nguồn chức năng chuẩn
 

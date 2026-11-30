@@ -2,7 +2,7 @@
 
 Ngày thiết kế 30 tháng 11 năm 2026. Áp dụng OOP, SOLID và Clean Architecture trong một modular monolith, tổ chức theo nghiệp vụ. Phần nghiệp vụ gắn với các chức năng của [PDF chức năng phiên bản 3.0](../SCARLET_ROSE_Tong_hop_chuc_nang_website_v3.0.pdf). Supabase, mục tiêu 1.000 người dùng đồng thời và ảnh mẫu sắc nét độ phân giải cao là các yêu cầu kỹ thuật đã thống nhất trong trao đổi.
 
-Đây là cấu trúc mã nguồn dự kiến. Các đường dẫn, class và interface nêu dưới đây chưa phải ứng dụng đã triển khai. Bản thiết kế không thay đổi phạm vi chức năng trong PDF.
+Đây là cấu trúc nghiệp vụ dự kiến cho backend. Các class và interface nghiệp vụ nêu dưới đây chưa được triển khai. apps/web đã có bản trang chủ thời trang nữ bằng React function components, feature components và TypeScript, chưa kết nối Supabase. Bản thiết kế không thay đổi phạm vi chức năng trong PDF.
 
 ## Căn cứ chức năng
 

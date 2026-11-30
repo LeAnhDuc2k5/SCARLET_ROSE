@@ -1,0 +1,22 @@
+{
+  "name": "scarlet-rose",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @scarlet/web",
+    "build": "npm run build --workspace @scarlet/web",
+    "start": "npm run start --workspace @scarlet/web",
+    "typecheck": "npm run typecheck --workspace @scarlet/web",
+    "assets": "node scripts/prepare-assets.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
+  }
+}
