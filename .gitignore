@@ -1,0 +1,26 @@
+# Files used to generate and inspect document drafts
+docs/.work/
+
+# Dependencies and generated output
+node_modules/
+.next/
+.turbo/
+dist/
+build/
+coverage/
+*.log
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+.aws/
+.codex/
+
+# Local operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

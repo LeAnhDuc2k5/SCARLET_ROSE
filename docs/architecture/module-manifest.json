@@ -1,0 +1,771 @@
+{
+  "project": "SCARLET ROSE",
+  "designDate": "2026-11-30",
+  "status": "module-design",
+  "scope": {
+    "stores": 1,
+    "onlineWarehouses": 1,
+    "concurrentActiveUsersTarget": 1000,
+    "capacityVerified": false,
+    "paymentMethods": [
+      "cod",
+      "bank_transfer"
+    ],
+    "highResolutionOriginalsPreserved": true
+  },
+  "architecture": "modular-monolith-with-independent-workers",
+  "modules": [
+    {
+      "id": "identity",
+      "name": "Tài khoản và phân quyền",
+      "stage": 1,
+      "dependsOn": [],
+      "owns": [
+        "staff_accounts",
+        "staff_roles",
+        "role_permissions",
+        "staff_role_assignments"
+      ],
+      "commands": [
+        "verifyActor",
+        "requirePermission",
+        "manageStaffAccess"
+      ],
+      "events": [
+        "identity.staff-access-changed.v1"
+      ],
+      "routes": [
+        "/dang-nhap",
+        "/dang-ky",
+        "/quen-mat-khau",
+        "/admin/nhan-vien"
+      ],
+      "acceptance": "Khách mua không cần tài khoản; nhân viên chỉ thực hiện lệnh được cấp quyền; đổi quyền có lịch sử.",
+      "scaling": "Kiểm tra phiên có giới hạn thời gian; quyền tài chính nhạy cảm được xác minh hiện tại, không chỉ tin giao diện.",
+      "note": "Supabase Auth sở hữu đăng nhập và thông tin xác thực; không tự tạo bảng mật khẩu. actor và permission dùng chung qua facade."
+    },
+    {
+      "id": "customers",
+      "name": "Khách hàng và địa chỉ",
+      "stage": 2,
+      "dependsOn": [
+        "identity"
+      ],
+      "owns": [
+        "customer_profiles",
+        "customer_addresses",
+        "customer_notes"
+      ],
+      "commands": [
+        "getOwnProfile",
+        "saveAddress",
+        "getCustomerSummary"
+      ],
+      "events": [
+        "customers.profile-updated.v1"
+      ],
+      "routes": [
+        "/tai-khoan/ho-so",
+        "/tai-khoan/dia-chi",
+        "/admin/khach-hang"
+      ],
+      "acceptance": "Khách chỉ sửa hồ sơ của mình; địa chỉ mặc định hợp lệ; không tự gắn đơn khách vãng lai chỉ vì trùng số điện thoại.",
+      "scaling": "Phân trang khách hàng; không tải toàn bộ lịch sử mua vào mỗi lần mở hồ sơ.",
+      "note": "Lịch sử đơn do orders trả về, support sở hữu ticket; module này không sao chép các nguồn sự thật đó."
+    },
+    {
+      "id": "media",
+      "name": "Ảnh và tài nguyên",
+      "stage": 1,
+      "dependsOn": [
+        "identity"
+      ],
+      "owns": [
+        "media_assets",
+        "media_variants",
+        "media_jobs"
+      ],
+      "commands": [
+        "authorizeUpload",
+        "finalizeUpload",
+        "getPublicManifest",
+        "publishAssetVersion"
+      ],
+      "events": [
+        "media.asset-ready.v1",
+        "media.asset-failed.v1"
+      ],
+      "routes": [
+        "/admin/thu-vien-anh"
+      ],
+      "acceptance": "Giữ nguyên bản gốc; chỉ công bố phiên bản có đủ biến thể; ảnh nét trên thiết bị 2x và có zoom; xử lý lặp không tạo phiên bản trùng.",
+      "scaling": "Upload trực tiếp Storage; worker Sharp riêng; biến thể tạo sẵn và URL bất biến qua CDN.",
+      "note": "Metadata trong PostgreSQL; file gốc riêng tư, file web công khai sau duyệt. Ảnh đổi trả có quyền riêng dù dùng chung cơ chế upload."
+    },
+    {
+      "id": "catalog",
+      "name": "Sản phẩm và danh mục",
+      "stage": 1,
+      "dependsOn": [
+        "media"
+      ],
+      "owns": [
+        "products",
+        "product_variants",
+        "categories",
+        "product_categories",
+        "collections",
+        "collection_items",
+        "attributes",
+        "attribute_values",
+        "size_guides",
+        "product_media_links"
+      ],
+      "commands": [
+        "listPublishedProducts",
+        "getProductDetail",
+        "publishProduct",
+        "updateVariant"
+      ],
+      "events": [
+        "catalog.product-published.v1",
+        "catalog.product-updated.v1",
+        "catalog.product-hidden.v1"
+      ],
+      "routes": [
+        "/san-pham/[slug]",
+        "/danh-muc/[slug]",
+        "/bo-suu-tap/[slug]",
+        "/admin/san-pham",
+        "/admin/danh-muc"
+      ],
+      "acceptance": "SKU và tổ hợp màu kích cỡ duy nhất; ảnh khớp màu; hàng ẩn không mua mới; giá không âm.",
+      "scaling": "Cache nội dung công khai, phân trang và đọc DTO gọn; không gọi database riêng cho từng thẻ sản phẩm.",
+      "note": "Sở hữu giá niêm yết và thuộc tính, không sở hữu tồn kho hoặc giá đã chốt của đơn."
+    },
+    {
+      "id": "inventory",
+      "name": "Kho và giữ hàng",
+      "stage": 2,
+      "dependsOn": [
+        "catalog"
+      ],
+      "owns": [
+        "warehouses",
+        "stock_balances",
+        "stock_reservations",
+        "stock_movements",
+        "stock_adjustments"
+      ],
+      "commands": [
+        "getAvailability",
+        "reserveStock",
+        "releaseReservation",
+        "dispatchStock",
+        "receiveInspectedReturn"
+      ],
+      "events": [
+        "inventory.availability-changed.v1",
+        "inventory.reservation-expired.v1",
+        "inventory.low-stock.v1"
+      ],
+      "routes": [
+        "/admin/kho",
+        "/admin/nhap-hang",
+        "/admin/kiem-ke"
+      ],
+      "acceptance": "Nhiều khách mua SKU còn một chiếc chỉ một lần giữ thành công; hủy hoặc nhập hàng trả lặp không làm đổi kho lần hai.",
+      "scaling": "Khóa theo biến thể đúng thứ tự; transaction ngắn; giải phóng hết hạn theo lô nhỏ.",
+      "note": "Có sẵn warehouse_id để tránh đổi định danh khi thêm kho; nghiệp vụ ra mắt vẫn một kho. Giỏ không giữ hàng."
+    },
+    {
+      "id": "search",
+      "name": "Tìm kiếm và bộ lọc",
+      "stage": 2,
+      "dependsOn": [
+        "catalog",
+        "inventory",
+        "promotions"
+      ],
+      "owns": [
+        "product_search_documents"
+      ],
+      "commands": [
+        "searchProducts",
+        "getFilterFacets"
+      ],
+      "events": [],
+      "routes": [
+        "/tim-kiem"
+      ],
+      "acceptance": "Tìm có dấu và không dấu; màu, kích cỡ, còn hàng cùng khớp một biến thể; giữ bộ lọc khi chuyển trang.",
+      "scaling": "Projection tìm kiếm có chỉ mục; debounce và hủy request cũ; giới hạn số kết quả và thời gian truy vấn.",
+      "note": "Projection có thể xây lại; không được là nguồn xác nhận giá hoặc tồn. Để adapter chuyển công cụ tìm kiếm về sau."
+    },
+    {
+      "id": "cart",
+      "name": "Giỏ hàng",
+      "stage": 2,
+      "dependsOn": [
+        "catalog"
+      ],
+      "owns": [
+        "carts",
+        "cart_items"
+      ],
+      "commands": [
+        "getCart",
+        "addItem",
+        "changeItem",
+        "mergeGuestCart"
+      ],
+      "events": [],
+      "routes": [
+        "/gio-hang"
+      ],
+      "acceptance": "Giỏ giữ sau tải lại; hợp nhất khi đăng nhập không nhân đôi; kiểm tra lại lựa chọn biến thể; chưa giữ kho.",
+      "scaling": "Phản hồi giao diện ngay và gom cập nhật; không ghi database ở mỗi lần hover hoặc xem ảnh.",
+      "note": "Số tiền trong giỏ là tạm tính; checkout tính lại tại nguồn. Giỏ khách có thể giữ cục bộ và đồng bộ theo phiên."
+    },
+    {
+      "id": "promotions",
+      "name": "Khuyến mãi và mã giảm giá",
+      "stage": 2,
+      "dependsOn": [
+        "catalog"
+      ],
+      "owns": [
+        "promotions",
+        "promotion_scopes",
+        "coupons",
+        "coupon_reservations",
+        "coupon_redemptions"
+      ],
+      "commands": [
+        "quoteDiscount",
+        "reserveCouponUsage",
+        "commitCouponUsage",
+        "releaseCouponUsage"
+      ],
+      "events": [
+        "promotions.rule-changed.v1"
+      ],
+      "routes": [
+        "/admin/khuyen-mai"
+      ],
+      "acceptance": "Một mã mỗi đơn ở bản đầu; hạn dùng, mức trần và lượt dùng đúng cả khi nhiều khách mua đồng thời; hoàn theo phân bổ giảm giá đã lưu.",
+      "scaling": "Cache luật đọc công khai có mốc thời gian; giới hạn lượt được giữ nguyên tử trong giao dịch checkout.",
+      "note": "Không nhận số tiền giảm do client gửi như kết quả cuối cùng; quyền sửa mã tách quyền xem."
+    },
+    {
+      "id": "orders",
+      "name": "Đơn hàng và lịch sử",
+      "stage": 2,
+      "dependsOn": [
+        "identity"
+      ],
+      "owns": [
+        "orders",
+        "order_items",
+        "order_status_history",
+        "order_internal_notes"
+      ],
+      "commands": [
+        "createOrderSnapshot",
+        "getOwnOrder",
+        "lookupGuestOrder",
+        "transitionOrder",
+        "requestCancellation"
+      ],
+      "events": [
+        "orders.created.v1",
+        "orders.status-changed.v1",
+        "orders.cancelled.v1"
+      ],
+      "routes": [
+        "/dat-hang/thanh-cong",
+        "/tai-khoan/don-hang",
+        "/tra-cuu-don",
+        "/admin/don-hang"
+      ],
+      "acceptance": "Lưu snapshot giá, hàng và ưu đãi; chỉ chuyển trạng thái hợp lệ; lookup không lộ dữ liệu người khác.",
+      "scaling": "Chỉ mục theo chủ đơn, trạng thái và thời gian; phân trang lịch sử; không subscribe toàn bộ bảng đơn.",
+      "note": "Không trực tiếp ghi sổ thanh toán hoặc tồn kho. application processes phối hợp các tác động liên module."
+    },
+    {
+      "id": "payments",
+      "name": "Thanh toán và đối soát",
+      "stage": 2,
+      "dependsOn": [
+        "orders"
+      ],
+      "owns": [
+        "payment_intents",
+        "payment_transactions",
+        "payment_events",
+        "refunds",
+        "cod_reconciliations",
+        "bank_transfer_settings"
+      ],
+      "commands": [
+        "createPaymentInstruction",
+        "recordVerifiedReceipt",
+        "reconcileCod",
+        "executeApprovedRefund"
+      ],
+      "events": [
+        "payments.receipt-recorded.v1",
+        "payments.refund-completed.v1"
+      ],
+      "routes": [
+        "/admin/thanh-toan",
+        "/admin/doi-soat",
+        "/api/webhooks/payments/[provider]"
+      ],
+      "acceptance": "Chuyển khoản chỉ đã thu sau đối soát; COD chưa nhận từ vận chuyển không tính đã thu; không thu hoặc hoàn trùng, hoàn không quá thực nhận.",
+      "scaling": "Webhook xác minh và lưu inbox bền vững; adapter nhà cung cấp; thao tác ngoài database có retry và đối soát.",
+      "note": "COD và chuyển khoản ra mắt. Route webhook chỉ kích hoạt khi có cổng đã chọn; secret và tài khoản ngân hàng có quyền riêng."
+    },
+    {
+      "id": "fulfillment",
+      "name": "Giao hàng và thu hộ",
+      "stage": 2,
+      "dependsOn": [
+        "orders"
+      ],
+      "owns": [
+        "shipping_rules",
+        "shipping_quotes",
+        "shipments",
+        "shipment_events",
+        "delivery_failures"
+      ],
+      "commands": [
+        "quoteShipping",
+        "prepareShipment",
+        "handoverShipment",
+        "recordDeliveryResult"
+      ],
+      "events": [
+        "fulfillment.handed-over.v1",
+        "fulfillment.delivered.v1",
+        "fulfillment.returned-to-shop.v1"
+      ],
+      "routes": [
+        "/admin/giao-hang",
+        "/api/webhooks/shipping/[provider]"
+      ],
+      "acceptance": "Tính lại phí khi đổi địa chỉ; trả trước thu đủ mới bàn giao; phân biệt giao thành công với đối soát tiền COD.",
+      "scaling": "Bản đầu cập nhật vận đơn có kiểm soát; tích hợp qua adapter và queue; sự kiện giao hàng chống lặp.",
+      "note": "Mỗi đơn một kiện đang xử lý ở bản đầu. Không tự tăng kho khi đơn vị vận chuyển báo hàng hoàn."
+    },
+    {
+      "id": "checkout",
+      "name": "Xác nhận mua hàng",
+      "stage": 2,
+      "dependsOn": [
+        "customers",
+        "catalog",
+        "inventory",
+        "cart",
+        "promotions",
+        "orders",
+        "payments",
+        "fulfillment"
+      ],
+      "owns": [
+        "checkout_attempts"
+      ],
+      "commands": [
+        "quoteCheckout",
+        "placeOrder",
+        "getAttemptResult"
+      ],
+      "events": [],
+      "routes": [
+        "/thanh-toan",
+        "/api/checkout/quote",
+        "/api/checkout/place-order"
+      ],
+      "acceptance": "Guest checkout; tổng tiền được tính tại máy chủ; bấm lặp cùng key tạo đúng một đơn; một SKU thiếu thì rollback toàn đơn.",
+      "scaling": "Giới hạn tải dùng chung; idempotency theo actor; một transaction PostgreSQL cho mọi ghi cốt lõi.",
+      "note": "Module điều phối, không sở hữu bản sao tồn, giá hay sổ tiền. Quote không giữ kho; giá đổi yêu cầu xác nhận lại."
+    },
+    {
+      "id": "returns",
+      "name": "Đổi trả và hàng hoàn",
+      "stage": 3,
+      "dependsOn": [
+        "orders",
+        "fulfillment",
+        "media"
+      ],
+      "owns": [
+        "return_requests",
+        "return_items",
+        "return_inspections",
+        "return_actions",
+        "return_policies"
+      ],
+      "commands": [
+        "submitReturn",
+        "reviewReturn",
+        "recordInspection",
+        "approveResolution"
+      ],
+      "events": [
+        "returns.approved.v1",
+        "returns.inspection-completed.v1",
+        "returns.closed.v1"
+      ],
+      "routes": [
+        "/tai-khoan/doi-tra",
+        "/admin/doi-tra"
+      ],
+      "acceptance": "Đúng dòng, số lượng, hạn và giá thực trả; hàng chỉ bán lại sau kiểm; đổi hàng và hoàn tiền được theo dõi riêng.",
+      "scaling": "Ảnh bằng chứng riêng tư; quy trình có trạng thái và khóa chống lặp; không chạy encode ảnh trong request gửi yêu cầu.",
+      "note": "application processes gọi inventory và payments bằng lệnh đã duyệt. Trả hàng vận chuyển thất bại phải kiểm hàng thực nhận."
+    },
+    {
+      "id": "content",
+      "name": "Trang chủ và nội dung",
+      "stage": 1,
+      "dependsOn": [
+        "media",
+        "catalog"
+      ],
+      "owns": [
+        "content_pages",
+        "homepage_sections",
+        "navigation_items",
+        "site_contact_settings"
+      ],
+      "commands": [
+        "getPublishedPage",
+        "previewPage",
+        "publishPage",
+        "configureHomepage"
+      ],
+      "events": [
+        "content.published.v1"
+      ],
+      "routes": [
+        "/",
+        "/gioi-thieu",
+        "/chinh-sach/[slug]",
+        "/admin/noi-dung"
+      ],
+      "acceptance": "Soạn nháp, xem trước, công bố; chính sách và liên hệ dễ tìm; xem trước không bị cache công khai.",
+      "scaling": "Cache nội dung đã công bố; invalidation theo trang và bộ sưu tập; banner có bản điện thoại và desktop.",
+      "note": "Liên kết collection bằng ID của catalog, không sở hữu danh mục trùng. Cấu hình thương hiệu và liên hệ ở đây."
+    },
+    {
+      "id": "notifications",
+      "name": "Thông báo giao dịch",
+      "stage": 2,
+      "dependsOn": [
+        "customers"
+      ],
+      "owns": [
+        "notification_jobs",
+        "notification_deliveries",
+        "notification_preferences"
+      ],
+      "commands": [
+        "enqueueTransactionalEmail",
+        "deliverNotification",
+        "getDeliveryResult"
+      ],
+      "events": [
+        "notifications.delivery-failed.v1"
+      ],
+      "routes": [
+        "/admin/thong-bao"
+      ],
+      "acceptance": "Đơn vẫn hợp lệ khi email lỗi; không gửi lại tùy ý khi worker chạy lặp; có kết quả và retry hữu hạn.",
+      "scaling": "Worker nghiệp vụ và queue riêng; timeout, backoff, idempotency nhà cung cấp khi hỗ trợ.",
+      "note": "Nhận sự kiện qua contracts và consumer ở lớp application; không nhập checkout để gửi email ngay trong transaction."
+    },
+    {
+      "id": "support",
+      "name": "Liên hệ và chăm sóc",
+      "stage": 3,
+      "dependsOn": [
+        "customers",
+        "orders"
+      ],
+      "owns": [
+        "support_tickets",
+        "support_messages",
+        "support_assignments"
+      ],
+      "commands": [
+        "submitContact",
+        "assignTicket",
+        "resolveTicket"
+      ],
+      "events": [
+        "support.ticket-created.v1"
+      ],
+      "routes": [
+        "/lien-he",
+        "/admin/ho-tro"
+      ],
+      "acceptance": "Khách nhận xác nhận tiếp nhận; nhân viên được phân công; ghi chú nội bộ không lộ ra ngoài.",
+      "scaling": "Chống spam và phân trang; tìm đơn qua API orders; không join toàn bộ lịch sử khi mở danh sách ticket.",
+      "note": "Đổi trả do returns sở hữu; support có thể liên kết nhưng không tạo quy trình hoàn tiền thứ hai."
+    },
+    {
+      "id": "reporting",
+      "name": "Tổng quan và báo cáo",
+      "stage": 3,
+      "dependsOn": [
+        "orders",
+        "payments",
+        "inventory",
+        "returns",
+        "fulfillment"
+      ],
+      "owns": [
+        "daily_sales_summaries",
+        "inventory_summary_snapshots",
+        "report_export_jobs"
+      ],
+      "commands": [
+        "getDashboard",
+        "getSalesReport",
+        "requestExport"
+      ],
+      "events": [
+        "reporting.export-ready.v1"
+      ],
+      "routes": [
+        "/admin",
+        "/admin/bao-cao"
+      ],
+      "acceptance": "Doanh thu và thực thu có định nghĩa riêng; trừ trả hàng hoàn tất; COD chưa đối soát không vào thực thu; xuất theo quyền.",
+      "scaling": "Projection và tổng hợp nền; export chạy queue; có mốc cập nhật và khả năng đối chiếu sổ gốc.",
+      "note": "Không được sửa đơn hoặc sổ tiền để làm khớp báo cáo; bảng tổng hợp có thể dựng lại."
+    }
+  ],
+  "requirements": [
+    {
+      "code": "KH01",
+      "owner": "content",
+      "collaborators": [
+        "catalog"
+      ]
+    },
+    {
+      "code": "KH02",
+      "owner": "catalog",
+      "collaborators": []
+    },
+    {
+      "code": "KH03",
+      "owner": "search",
+      "collaborators": []
+    },
+    {
+      "code": "KH04",
+      "owner": "search",
+      "collaborators": [
+        "inventory"
+      ]
+    },
+    {
+      "code": "KH05",
+      "owner": "catalog",
+      "collaborators": [
+        "media",
+        "inventory"
+      ]
+    },
+    {
+      "code": "KH06",
+      "owner": "catalog",
+      "collaborators": []
+    },
+    {
+      "code": "KH07",
+      "owner": "cart",
+      "collaborators": []
+    },
+    {
+      "code": "KH09",
+      "owner": "checkout",
+      "collaborators": [
+        "customers"
+      ]
+    },
+    {
+      "code": "KH10",
+      "owner": "checkout",
+      "collaborators": [
+        "promotions",
+        "fulfillment"
+      ]
+    },
+    {
+      "code": "KH11",
+      "owner": "payments",
+      "collaborators": [
+        "checkout"
+      ]
+    },
+    {
+      "code": "KH12",
+      "owner": "notifications",
+      "collaborators": [
+        "orders"
+      ]
+    },
+    {
+      "code": "KH13",
+      "owner": "identity",
+      "collaborators": [
+        "customers"
+      ]
+    },
+    {
+      "code": "KH14",
+      "owner": "orders",
+      "collaborators": [
+        "fulfillment"
+      ]
+    },
+    {
+      "code": "KH15",
+      "owner": "returns",
+      "collaborators": []
+    },
+    {
+      "code": "KH16",
+      "owner": "content",
+      "collaborators": [
+        "support"
+      ]
+    },
+    {
+      "code": "QT01",
+      "owner": "catalog",
+      "collaborators": []
+    },
+    {
+      "code": "QT02",
+      "owner": "catalog",
+      "collaborators": [
+        "media"
+      ]
+    },
+    {
+      "code": "QT03",
+      "owner": "inventory",
+      "collaborators": []
+    },
+    {
+      "code": "QT04",
+      "owner": "inventory",
+      "collaborators": [
+        "checkout"
+      ]
+    },
+    {
+      "code": "QT05",
+      "owner": "orders",
+      "collaborators": [
+        "fulfillment"
+      ]
+    },
+    {
+      "code": "QT06",
+      "owner": "payments",
+      "collaborators": [
+        "returns"
+      ]
+    },
+    {
+      "code": "QT07",
+      "owner": "fulfillment",
+      "collaborators": [
+        "payments"
+      ]
+    },
+    {
+      "code": "QT08",
+      "owner": "returns",
+      "collaborators": [
+        "inventory",
+        "payments"
+      ]
+    },
+    {
+      "code": "QT09",
+      "owner": "promotions",
+      "collaborators": []
+    },
+    {
+      "code": "QT10",
+      "owner": "customers",
+      "collaborators": [
+        "support"
+      ]
+    },
+    {
+      "code": "QT11",
+      "owner": "content",
+      "collaborators": []
+    },
+    {
+      "code": "QT12",
+      "owner": "identity",
+      "collaborators": [
+        "content",
+        "fulfillment",
+        "payments",
+        "checkout"
+      ]
+    },
+    {
+      "code": "QT13",
+      "owner": "reporting",
+      "collaborators": []
+    }
+  ],
+  "futureExtensions": [
+    {
+      "id": "engagement",
+      "requirements": [
+        "KH08"
+      ],
+      "purpose": "Yêu thích và đánh giá của khách đã mua; tách khỏi phạm vi ra mắt.",
+      "dependsOn": [
+        "catalog",
+        "orders",
+        "media",
+        "identity"
+      ]
+    },
+    {
+      "id": "loyalty",
+      "requirements": [],
+      "purpose": "Tích điểm, hạng thành viên và ưu đãi sinh nhật."
+    }
+  ],
+  "applicationProcesses": [
+    "place-order",
+    "cancel-order",
+    "expire-reservation",
+    "handover-shipment",
+    "record-payment",
+    "resolve-return"
+  ],
+  "platformCapabilities": [
+    "database-and-transaction",
+    "cache-and-revalidation",
+    "queue-and-outbox-inbox",
+    "rate-limit-and-admission",
+    "observability-and-audit",
+    "configuration-and-secrets"
+  ]
+}
