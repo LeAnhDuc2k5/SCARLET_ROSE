@@ -23,6 +23,14 @@ Các số sau là mục tiêu nghiệm thu để chọn cấu hình, chưa phả
 
 Một nghìn phiên không tương đương một nghìn truy vấn cơ sở dữ liệu hoặc một nghìn lần đặt hàng mỗi giây. Kịch bản tạo đơn 5 lần mỗi giây là tải kỹ thuật cố ý cao, không phải dự báo doanh số.
 
+## Tổ chức mã nguồn OOP
+
+Áp dụng [Kiến trúc OOP](SCARLET_ROSE_OOP_Architecture.md) và [Phân chia module](SCARLET_ROSE_Module_Design.md). Package commerce chứa 17 module, mỗi module có domain, application, infrastructure và public API riêng. Workflow liên module ở lớp ngoài, được composition root lắp bằng constructor injection.
+
+Giá, trạng thái đơn, tồn, đổi trả và đối soát phải dựa trên PDF chức năng v3.0. Domain bảo vệ quy tắc bằng aggregate và value object; repository interface ở application, adapter Supabase hoặc PostgreSQL ở infrastructure. Mọi capability của một workflow giao dịch dùng cùng Unit of Work và cùng kết nối PostgreSQL.
+
+Cấu trúc lớp và OOP giúp quản lý trách nhiệm và thay adapter; công suất vẫn phải được kiểm tra bằng load test. Worker ảnh tiếp tục có tài nguyên riêng, còn cache và CDN phục vụ phần xem hàng.
+
 ## Thành phần và đường đi dữ liệu
 
 ```mermaid
@@ -180,11 +188,11 @@ Khi tăng tải, tối ưu cache và truy vấn trước, rồi điều chỉnh 
 
 ## Mở rộng sau mốc một nghìn người
 
-Tổ chức ban đầu theo ứng dụng có các module nghiệp vụ rõ ràng, cùng database giao dịch chính. Các module catalogue, inventory, checkout, payments, customers, media, notifications và reporting có ranh giới dữ liệu, giao diện gọi và quyền ghi riêng. Module khác không tự sửa bảng kho hoặc trạng thái thanh toán. Những luồng cốt lõi vẫn dùng transaction trong cùng PostgreSQL để giữ tính nhất quán.
+Tổ chức ban đầu theo ứng dụng có các module nghiệp vụ rõ ràng, cùng database giao dịch chính. Các module catalog, inventory, checkout, payments, customers, media, notifications và reporting có ranh giới dữ liệu, giao diện gọi và quyền ghi riêng. Module khác không tự sửa bảng kho hoặc trạng thái thanh toán. Những luồng cốt lõi vẫn dùng transaction trong cùng PostgreSQL để giữ tính nhất quán.
 
 API Next.js không giữ giỏ, đơn, idempotency hoặc số tồn chỉ trong RAM. Giỏ khách vãng lai có thể lưu cục bộ để phản hồi nhanh, nhưng xác nhận mua luôn qua máy chủ. Session dùng cookie phù hợp và Supabase Auth; giới hạn tải dùng Redis chung. Cache cục bộ chỉ là tối ưu có thể bỏ đi. Nhờ vậy thêm instance không làm thất lạc phiên hoặc khác kết quả giữa máy.
 
-Tách lớp xử lý HTTP, nghiệp vụ và truy cập dữ liệu. Tập trung truy vấn trong lớp truy cập dữ liệu theo module, tránh rải SQL trong giao diện. API có hợp đồng đầu vào, lỗi, cursor và key chống lặp ổn định; sự kiện có phiên bản, event ID và correlation ID. Consumer chấp nhận các trường bổ sung tương thích và chống lặp theo event ID.
+Trong từng module tách domain, application và infrastructure; host web là adapter HTTP. Use case phụ thuộc port, repository cụ thể được inject tại composition root, tránh rải SQL trong giao diện. API có hợp đồng đầu vào, lỗi, cursor và key chống lặp ổn định; sự kiện có phiên bản, event ID và correlation ID. Consumer chấp nhận các trường bổ sung tương thích và chống lặp theo event ID.
 
 | Mức tăng | Thay đổi ưu tiên | Điều kiện trước khi mở tải |
 | --- | --- | --- |

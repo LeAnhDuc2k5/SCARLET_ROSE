@@ -1,7 +1,7 @@
 {
   "project": "SCARLET ROSE",
   "designDate": "2026-11-30",
-  "status": "module-design",
+  "status": "oop-design",
   "scope": {
     "stores": 1,
     "onlineWarehouses": 1,
@@ -13,7 +13,7 @@
     ],
     "highResolutionOriginalsPreserved": true
   },
-  "architecture": "modular-monolith-with-independent-workers",
+  "architecture": "oop-modular-monolith-clean-architecture",
   "modules": [
     {
       "id": "identity",
@@ -27,8 +27,6 @@
         "staff_role_assignments"
       ],
       "commands": [
-        "verifyActor",
-        "requirePermission",
         "manageStaffAccess"
       ],
       "events": [
@@ -42,7 +40,53 @@
       ],
       "acceptance": "Khách mua không cần tài khoản; nhân viên chỉ thực hiện lệnh được cấp quyền; đổi quyền có lịch sử.",
       "scaling": "Kiểm tra phiên có giới hạn thời gian; quyền tài chính nhạy cảm được xác minh hiện tại, không chỉ tin giao diện.",
-      "note": "Supabase Auth sở hữu đăng nhập và thông tin xác thực; không tự tạo bảng mật khẩu. actor và permission dùng chung qua facade."
+      "note": "Supabase Auth sở hữu đăng nhập và thông tin xác thực; không tự tạo bảng mật khẩu. actor và permission dùng chung qua facade.",
+      "queries": [
+        "verifyActor",
+        "requirePermission"
+      ],
+      "sourcePath": "packages/commerce/src/modules/identity",
+      "publicEntry": "packages/commerce/src/modules/identity/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/identity/wiring.ts",
+      "objectModel": {
+        "kind": "supporting-domain",
+        "aggregates": [
+          "StaffAccount"
+        ],
+        "entities": [
+          "RoleAssignment"
+        ],
+        "valueObjects": [
+          "PermissionCode"
+        ],
+        "policies": [
+          "StaffAccessPolicy"
+        ],
+        "ports": [
+          "IdentityProvider",
+          "StaffAccountRepository",
+          "PermissionReader"
+        ],
+        "facade": "IdentityApi",
+        "useCases": [
+          "ManageStaffAccessUseCase"
+        ],
+        "queries": [
+          "VerifyActorQuery",
+          "RequirePermissionQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH13",
+        "QT12"
+      ],
+      "collaboratingRequirementCodes": [],
+      "sourcePages": [
+        4,
+        7
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "customers",
@@ -57,9 +101,7 @@
         "customer_notes"
       ],
       "commands": [
-        "getOwnProfile",
-        "saveAddress",
-        "getCustomerSummary"
+        "saveAddress"
       ],
       "events": [
         "customers.profile-updated.v1"
@@ -71,7 +113,54 @@
       ],
       "acceptance": "Khách chỉ sửa hồ sơ của mình; địa chỉ mặc định hợp lệ; không tự gắn đơn khách vãng lai chỉ vì trùng số điện thoại.",
       "scaling": "Phân trang khách hàng; không tải toàn bộ lịch sử mua vào mỗi lần mở hồ sơ.",
-      "note": "Lịch sử đơn do orders trả về, support sở hữu ticket; module này không sao chép các nguồn sự thật đó."
+      "note": "Lịch sử đơn do orders trả về, support sở hữu ticket; module này không sao chép các nguồn sự thật đó.",
+      "queries": [
+        "getOwnProfile",
+        "getCustomerSummary"
+      ],
+      "sourcePath": "packages/commerce/src/modules/customers",
+      "publicEntry": "packages/commerce/src/modules/customers/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/customers/wiring.ts",
+      "objectModel": {
+        "kind": "supporting-domain",
+        "aggregates": [
+          "CustomerProfile"
+        ],
+        "entities": [],
+        "valueObjects": [
+          "CustomerAddress",
+          "PhoneNumber"
+        ],
+        "policies": [
+          "CustomerOwnershipPolicy"
+        ],
+        "ports": [
+          "CustomerRepository",
+          "CustomerReadModel"
+        ],
+        "facade": "CustomersApi",
+        "useCases": [
+          "SaveAddressUseCase"
+        ],
+        "queries": [
+          "GetOwnProfileQuery",
+          "GetCustomerSummaryQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "QT10"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH09",
+        "KH13"
+      ],
+      "sourcePages": [
+        3,
+        4,
+        7
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "media",
@@ -88,7 +177,6 @@
       "commands": [
         "authorizeUpload",
         "finalizeUpload",
-        "getPublicManifest",
         "publishAssetVersion"
       ],
       "events": [
@@ -100,7 +188,55 @@
       ],
       "acceptance": "Giữ nguyên bản gốc; chỉ công bố phiên bản có đủ biến thể; ảnh nét trên thiết bị 2x và có zoom; xử lý lặp không tạo phiên bản trùng.",
       "scaling": "Upload trực tiếp Storage; worker Sharp riêng; biến thể tạo sẵn và URL bất biến qua CDN.",
-      "note": "Metadata trong PostgreSQL; file gốc riêng tư, file web công khai sau duyệt. Ảnh đổi trả có quyền riêng dù dùng chung cơ chế upload."
+      "note": "Metadata trong PostgreSQL; file gốc riêng tư, file web công khai sau duyệt. Ảnh đổi trả có quyền riêng dù dùng chung cơ chế upload.",
+      "queries": [
+        "getPublicManifest"
+      ],
+      "sourcePath": "packages/commerce/src/modules/media",
+      "publicEntry": "packages/commerce/src/modules/media/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/media/wiring.ts",
+      "objectModel": {
+        "kind": "supporting-domain",
+        "aggregates": [
+          "MediaAsset"
+        ],
+        "entities": [
+          "MediaVariant"
+        ],
+        "valueObjects": [
+          "ImageDimensions",
+          "AssetVersion"
+        ],
+        "policies": [
+          "ImagePublicationPolicy"
+        ],
+        "ports": [
+          "MediaAssetRepository",
+          "ObjectStorage",
+          "ImageProcessor",
+          "MediaJobQueue"
+        ],
+        "facade": "MediaApi",
+        "useCases": [
+          "AuthorizeUploadUseCase",
+          "FinalizeUploadUseCase",
+          "PublishAssetVersionUseCase"
+        ],
+        "queries": [
+          "GetPublicManifestQuery"
+        ]
+      },
+      "primaryRequirementCodes": [],
+      "collaboratingRequirementCodes": [
+        "KH05",
+        "QT02"
+      ],
+      "sourcePages": [
+        2,
+        5
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "catalog",
@@ -122,8 +258,6 @@
         "product_media_links"
       ],
       "commands": [
-        "listPublishedProducts",
-        "getProductDetail",
         "publishProduct",
         "updateVariant"
       ],
@@ -141,7 +275,64 @@
       ],
       "acceptance": "SKU và tổ hợp màu kích cỡ duy nhất; ảnh khớp màu; hàng ẩn không mua mới; giá không âm.",
       "scaling": "Cache nội dung công khai, phân trang và đọc DTO gọn; không gọi database riêng cho từng thẻ sản phẩm.",
-      "note": "Sở hữu giá niêm yết và thuộc tính, không sở hữu tồn kho hoặc giá đã chốt của đơn."
+      "note": "Sở hữu giá niêm yết và thuộc tính, không sở hữu tồn kho hoặc giá đã chốt của đơn.",
+      "queries": [
+        "listPublishedProducts",
+        "getProductDetail"
+      ],
+      "sourcePath": "packages/commerce/src/modules/catalog",
+      "publicEntry": "packages/commerce/src/modules/catalog/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/catalog/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "Product",
+          "Category",
+          "Collection",
+          "SizeGuide"
+        ],
+        "entities": [
+          "ProductVariant"
+        ],
+        "valueObjects": [
+          "Sku",
+          "ProductSlug",
+          "VariantSelection"
+        ],
+        "policies": [
+          "ProductPublicationPolicy"
+        ],
+        "ports": [
+          "ProductRepository",
+          "CatalogReadModel",
+          "PublishedMediaReader"
+        ],
+        "facade": "CatalogApi",
+        "useCases": [
+          "PublishProductUseCase",
+          "UpdateVariantUseCase"
+        ],
+        "queries": [
+          "ListPublishedProductsQuery",
+          "GetProductDetailQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH02",
+        "KH05",
+        "KH06",
+        "QT01",
+        "QT02"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH01"
+      ],
+      "sourcePages": [
+        2,
+        5
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "inventory",
@@ -158,7 +349,6 @@
         "stock_adjustments"
       ],
       "commands": [
-        "getAvailability",
         "reserveStock",
         "releaseReservation",
         "dispatchStock",
@@ -176,7 +366,64 @@
       ],
       "acceptance": "Nhiều khách mua SKU còn một chiếc chỉ một lần giữ thành công; hủy hoặc nhập hàng trả lặp không làm đổi kho lần hai.",
       "scaling": "Khóa theo biến thể đúng thứ tự; transaction ngắn; giải phóng hết hạn theo lô nhỏ.",
-      "note": "Có sẵn warehouse_id để tránh đổi định danh khi thêm kho; nghiệp vụ ra mắt vẫn một kho. Giỏ không giữ hàng."
+      "note": "Có sẵn warehouse_id để tránh đổi định danh khi thêm kho; nghiệp vụ ra mắt vẫn một kho. Giỏ không giữ hàng.",
+      "queries": [
+        "getAvailability"
+      ],
+      "sourcePath": "packages/commerce/src/modules/inventory",
+      "publicEntry": "packages/commerce/src/modules/inventory/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/inventory/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "StockItem",
+          "StockReservation"
+        ],
+        "entities": [
+          "StockMovement"
+        ],
+        "valueObjects": [
+          "StockQuantity",
+          "WarehouseId"
+        ],
+        "policies": [
+          "StockAvailabilityPolicy",
+          "ReturnRestockPolicy"
+        ],
+        "ports": [
+          "InventoryRepository",
+          "ReservationRepository",
+          "AvailabilityReadModel"
+        ],
+        "facade": "InventoryApi",
+        "useCases": [
+          "ReserveStockUseCase",
+          "ReleaseReservationUseCase",
+          "DispatchStockUseCase",
+          "ReceiveInspectedReturnUseCase"
+        ],
+        "queries": [
+          "GetAvailabilityQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "QT03",
+        "QT04"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH04",
+        "KH05",
+        "QT08"
+      ],
+      "sourcePages": [
+        2,
+        5,
+        6
+      ],
+      "workflowEntries": [
+        "expire-reservation"
+      ],
+      "optionalRoutes": []
     },
     {
       "id": "search",
@@ -190,17 +437,50 @@
       "owns": [
         "product_search_documents"
       ],
-      "commands": [
-        "searchProducts",
-        "getFilterFacets"
-      ],
+      "commands": [],
       "events": [],
       "routes": [
         "/tim-kiem"
       ],
       "acceptance": "Tìm có dấu và không dấu; màu, kích cỡ, còn hàng cùng khớp một biến thể; giữ bộ lọc khi chuyển trang.",
       "scaling": "Projection tìm kiếm có chỉ mục; debounce và hủy request cũ; giới hạn số kết quả và thời gian truy vấn.",
-      "note": "Projection có thể xây lại; không được là nguồn xác nhận giá hoặc tồn. Để adapter chuyển công cụ tìm kiếm về sau."
+      "note": "Projection có thể xây lại; không được là nguồn xác nhận giá hoặc tồn. Để adapter chuyển công cụ tìm kiếm về sau.",
+      "queries": [
+        "searchProducts",
+        "getFilterFacets"
+      ],
+      "sourcePath": "packages/commerce/src/modules/search",
+      "publicEntry": "packages/commerce/src/modules/search/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/search/wiring.ts",
+      "objectModel": {
+        "kind": "read-model",
+        "aggregates": [],
+        "entities": [],
+        "valueObjects": [
+          "SearchCriteria"
+        ],
+        "policies": [],
+        "ports": [
+          "ProductSearchReader",
+          "SearchProjectionWriter"
+        ],
+        "facade": "SearchApi",
+        "useCases": [],
+        "queries": [
+          "SearchProductsQuery",
+          "GetFilterFacetsQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH03",
+        "KH04"
+      ],
+      "collaboratingRequirementCodes": [],
+      "sourcePages": [
+        2
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "cart",
@@ -214,7 +494,6 @@
         "cart_items"
       ],
       "commands": [
-        "getCart",
         "addItem",
         "changeItem",
         "mergeGuestCart"
@@ -225,7 +504,51 @@
       ],
       "acceptance": "Giỏ giữ sau tải lại; hợp nhất khi đăng nhập không nhân đôi; kiểm tra lại lựa chọn biến thể; chưa giữ kho.",
       "scaling": "Phản hồi giao diện ngay và gom cập nhật; không ghi database ở mỗi lần hover hoặc xem ảnh.",
-      "note": "Số tiền trong giỏ là tạm tính; checkout tính lại tại nguồn. Giỏ khách có thể giữ cục bộ và đồng bộ theo phiên."
+      "note": "Số tiền trong giỏ là tạm tính; checkout tính lại tại nguồn. Giỏ khách có thể giữ cục bộ và đồng bộ theo phiên.",
+      "queries": [
+        "getCart"
+      ],
+      "sourcePath": "packages/commerce/src/modules/cart",
+      "publicEntry": "packages/commerce/src/modules/cart/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/cart/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "ShoppingCart"
+        ],
+        "entities": [
+          "CartItem"
+        ],
+        "valueObjects": [
+          "CartOwner",
+          "CartLineKey"
+        ],
+        "policies": [
+          "CartMergePolicy"
+        ],
+        "ports": [
+          "CartRepository",
+          "PurchasableVariantReader"
+        ],
+        "facade": "CartApi",
+        "useCases": [
+          "AddItemUseCase",
+          "ChangeItemUseCase",
+          "MergeGuestCartUseCase"
+        ],
+        "queries": [
+          "GetCartQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH07"
+      ],
+      "collaboratingRequirementCodes": [],
+      "sourcePages": [
+        3
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "promotions",
@@ -242,7 +565,6 @@
         "coupon_redemptions"
       ],
       "commands": [
-        "quoteDiscount",
         "reserveCouponUsage",
         "commitCouponUsage",
         "releaseCouponUsage"
@@ -255,7 +577,57 @@
       ],
       "acceptance": "Một mã mỗi đơn ở bản đầu; hạn dùng, mức trần và lượt dùng đúng cả khi nhiều khách mua đồng thời; hoàn theo phân bổ giảm giá đã lưu.",
       "scaling": "Cache luật đọc công khai có mốc thời gian; giới hạn lượt được giữ nguyên tử trong giao dịch checkout.",
-      "note": "Không nhận số tiền giảm do client gửi như kết quả cuối cùng; quyền sửa mã tách quyền xem."
+      "note": "Không nhận số tiền giảm do client gửi như kết quả cuối cùng; quyền sửa mã tách quyền xem.",
+      "queries": [
+        "quoteDiscount"
+      ],
+      "sourcePath": "packages/commerce/src/modules/promotions",
+      "publicEntry": "packages/commerce/src/modules/promotions/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/promotions/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "Promotion",
+          "Coupon"
+        ],
+        "entities": [
+          "CouponReservation"
+        ],
+        "valueObjects": [
+          "CouponCode",
+          "DiscountAllocation"
+        ],
+        "policies": [
+          "DiscountPolicy",
+          "CouponEligibilityPolicy"
+        ],
+        "ports": [
+          "PromotionRepository",
+          "CouponRepository",
+          "PromotionReadModel"
+        ],
+        "facade": "PromotionsApi",
+        "useCases": [
+          "ReserveCouponUsageUseCase",
+          "CommitCouponUsageUseCase",
+          "ReleaseCouponUsageUseCase"
+        ],
+        "queries": [
+          "QuoteDiscountQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "QT09"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH10"
+      ],
+      "sourcePages": [
+        3,
+        7
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "orders",
@@ -272,10 +644,11 @@
       ],
       "commands": [
         "createOrderSnapshot",
-        "getOwnOrder",
-        "lookupGuestOrder",
-        "transitionOrder",
-        "requestCancellation"
+        "confirmOrder",
+        "startPreparation",
+        "markHandedOver",
+        "completeOrder",
+        "cancelBeforeHandover"
       ],
       "events": [
         "orders.created.v1",
@@ -290,7 +663,65 @@
       ],
       "acceptance": "Lưu snapshot giá, hàng và ưu đãi; chỉ chuyển trạng thái hợp lệ; lookup không lộ dữ liệu người khác.",
       "scaling": "Chỉ mục theo chủ đơn, trạng thái và thời gian; phân trang lịch sử; không subscribe toàn bộ bảng đơn.",
-      "note": "Không trực tiếp ghi sổ thanh toán hoặc tồn kho. application processes phối hợp các tác động liên module."
+      "note": "Order bảo vệ chuyển trạng thái và snapshot. CancelOrderWorkflow phối hợp giữ kho, lượt mã và thanh toán qua public capability trong cùng Unit of Work.",
+      "queries": [
+        "getOwnOrder",
+        "lookupGuestOrder"
+      ],
+      "sourcePath": "packages/commerce/src/modules/orders",
+      "publicEntry": "packages/commerce/src/modules/orders/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/orders/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "Order"
+        ],
+        "entities": [
+          "OrderLine"
+        ],
+        "valueObjects": [
+          "OrderId",
+          "OrderStatus",
+          "ShippingAddressSnapshot",
+          "OrderPriceSnapshot"
+        ],
+        "policies": [
+          "OrderCancellationPolicy"
+        ],
+        "ports": [
+          "OrderRepository",
+          "OrderReadModel"
+        ],
+        "facade": "OrdersApi",
+        "useCases": [
+          "CreateOrderSnapshotUseCase",
+          "ConfirmOrderUseCase",
+          "StartPreparationUseCase",
+          "MarkHandedOverUseCase",
+          "CompleteOrderUseCase",
+          "CancelBeforeHandoverUseCase"
+        ],
+        "queries": [
+          "GetOwnOrderQuery",
+          "LookupGuestOrderQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH14",
+        "QT05"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH12"
+      ],
+      "sourcePages": [
+        3,
+        4,
+        6
+      ],
+      "workflowEntries": [
+        "cancel-order"
+      ],
+      "optionalRoutes": []
     },
     {
       "id": "payments",
@@ -311,7 +742,8 @@
         "createPaymentInstruction",
         "recordVerifiedReceipt",
         "reconcileCod",
-        "executeApprovedRefund"
+        "requestApprovedRefund",
+        "recordRefundOutcome"
       ],
       "events": [
         "payments.receipt-recorded.v1",
@@ -319,12 +751,70 @@
       ],
       "routes": [
         "/admin/thanh-toan",
-        "/admin/doi-soat",
-        "/api/webhooks/payments/[provider]"
+        "/admin/doi-soat"
       ],
       "acceptance": "Chuyển khoản chỉ đã thu sau đối soát; COD chưa nhận từ vận chuyển không tính đã thu; không thu hoặc hoàn trùng, hoàn không quá thực nhận.",
       "scaling": "Webhook xác minh và lưu inbox bền vững; adapter nhà cung cấp; thao tác ngoài database có retry và đối soát.",
-      "note": "COD và chuyển khoản ra mắt. Route webhook chỉ kích hoạt khi có cổng đã chọn; secret và tài khoản ngân hàng có quyền riêng."
+      "note": "COD và chuyển khoản trong bản đầu. Ghi yêu cầu hoàn và kết quả đã xác minh riêng; PaymentGateway chỉ kích hoạt khi có tích hợp được chốt.",
+      "queries": [],
+      "sourcePath": "packages/commerce/src/modules/payments",
+      "publicEntry": "packages/commerce/src/modules/payments/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/payments/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "Payment",
+          "Refund"
+        ],
+        "entities": [
+          "PaymentReceipt"
+        ],
+        "valueObjects": [
+          "PaymentMethod",
+          "PaymentReference"
+        ],
+        "policies": [
+          "RefundLimitPolicy"
+        ],
+        "ports": [
+          "PaymentRepository",
+          "RefundRepository",
+          "PaymentReadModel",
+          "PaymentGateway"
+        ],
+        "facade": "PaymentsApi",
+        "useCases": [
+          "CreatePaymentInstructionUseCase",
+          "RecordVerifiedReceiptUseCase",
+          "ReconcileCodUseCase",
+          "RequestApprovedRefundUseCase",
+          "RecordRefundOutcomeUseCase"
+        ],
+        "queries": []
+      },
+      "primaryRequirementCodes": [
+        "KH11",
+        "QT06"
+      ],
+      "collaboratingRequirementCodes": [
+        "QT07",
+        "QT08",
+        "QT12"
+      ],
+      "sourcePages": [
+        3,
+        6,
+        7
+      ],
+      "workflowEntries": [
+        "record-payment"
+      ],
+      "optionalRoutes": [
+        "/api/webhooks/payments/[provider]"
+      ],
+      "optionalPorts": [
+        "PaymentGateway"
+      ]
     },
     {
       "id": "fulfillment",
@@ -341,7 +831,6 @@
         "delivery_failures"
       ],
       "commands": [
-        "quoteShipping",
         "prepareShipment",
         "handoverShipment",
         "recordDeliveryResult"
@@ -352,12 +841,72 @@
         "fulfillment.returned-to-shop.v1"
       ],
       "routes": [
-        "/admin/giao-hang",
-        "/api/webhooks/shipping/[provider]"
+        "/admin/giao-hang"
       ],
       "acceptance": "Tính lại phí khi đổi địa chỉ; trả trước thu đủ mới bàn giao; phân biệt giao thành công với đối soát tiền COD.",
       "scaling": "Bản đầu cập nhật vận đơn có kiểm soát; tích hợp qua adapter và queue; sự kiện giao hàng chống lặp.",
-      "note": "Mỗi đơn một kiện đang xử lý ở bản đầu. Không tự tăng kho khi đơn vị vận chuyển báo hàng hoàn."
+      "note": "Mỗi đơn một kiện đang xử lý ở bản đầu. Không tự tăng kho khi đơn vị vận chuyển báo hàng hoàn.",
+      "queries": [
+        "quoteShipping"
+      ],
+      "sourcePath": "packages/commerce/src/modules/fulfillment",
+      "publicEntry": "packages/commerce/src/modules/fulfillment/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/fulfillment/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "Shipment"
+        ],
+        "entities": [
+          "ShipmentEvent"
+        ],
+        "valueObjects": [
+          "TrackingNumber",
+          "ShippingQuote"
+        ],
+        "policies": [
+          "ShippingFeePolicy",
+          "HandoverPolicy"
+        ],
+        "ports": [
+          "ShipmentRepository",
+          "ShippingRulesRepository",
+          "ShippingProvider"
+        ],
+        "facade": "FulfillmentApi",
+        "useCases": [
+          "PrepareShipmentUseCase",
+          "HandoverShipmentUseCase",
+          "RecordDeliveryResultUseCase"
+        ],
+        "queries": [
+          "QuoteShippingQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "QT07"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH10",
+        "KH14",
+        "QT05",
+        "QT12"
+      ],
+      "sourcePages": [
+        3,
+        4,
+        6,
+        7
+      ],
+      "workflowEntries": [
+        "handover-shipment"
+      ],
+      "optionalRoutes": [
+        "/api/webhooks/shipping/[provider]"
+      ],
+      "optionalPorts": [
+        "ShippingProvider"
+      ]
     },
     {
       "id": "checkout",
@@ -377,9 +926,8 @@
         "checkout_attempts"
       ],
       "commands": [
-        "quoteCheckout",
-        "placeOrder",
-        "getAttemptResult"
+        "beginAttempt",
+        "completeAttempt"
       ],
       "events": [],
       "routes": [
@@ -389,7 +937,59 @@
       ],
       "acceptance": "Guest checkout; tổng tiền được tính tại máy chủ; bấm lặp cùng key tạo đúng một đơn; một SKU thiếu thì rollback toàn đơn.",
       "scaling": "Giới hạn tải dùng chung; idempotency theo actor; một transaction PostgreSQL cho mọi ghi cốt lõi.",
-      "note": "Module điều phối, không sở hữu bản sao tồn, giá hay sổ tiền. Quote không giữ kho; giá đổi yêu cầu xác nhận lại."
+      "note": "Sở hữu CheckoutAttempt và quote. PlaceOrderWorkflow ở lớp workflows điều phối đặt hàng; module không import workflow hoặc chứa bản điều phối thứ hai.",
+      "queries": [
+        "quoteCheckout",
+        "getAttemptResult"
+      ],
+      "sourcePath": "packages/commerce/src/modules/checkout",
+      "publicEntry": "packages/commerce/src/modules/checkout/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/checkout/wiring.ts",
+      "objectModel": {
+        "kind": "workflow-support",
+        "aggregates": [
+          "CheckoutAttempt"
+        ],
+        "entities": [],
+        "valueObjects": [
+          "IdempotencyKey",
+          "CheckoutQuote"
+        ],
+        "policies": [
+          "CheckoutValidationPolicy"
+        ],
+        "ports": [
+          "CheckoutAttemptRepository",
+          "CheckoutQuoteReader"
+        ],
+        "facade": "CheckoutApi",
+        "useCases": [
+          "BeginAttemptUseCase",
+          "CompleteAttemptUseCase"
+        ],
+        "queries": [
+          "QuoteCheckoutQuery",
+          "GetAttemptResultQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH09",
+        "KH10"
+      ],
+      "collaboratingRequirementCodes": [
+        "KH11",
+        "QT04",
+        "QT12"
+      ],
+      "sourcePages": [
+        3,
+        5,
+        7
+      ],
+      "workflowEntries": [
+        "place-order"
+      ],
+      "optionalRoutes": []
     },
     {
       "id": "returns",
@@ -424,7 +1024,57 @@
       ],
       "acceptance": "Đúng dòng, số lượng, hạn và giá thực trả; hàng chỉ bán lại sau kiểm; đổi hàng và hoàn tiền được theo dõi riêng.",
       "scaling": "Ảnh bằng chứng riêng tư; quy trình có trạng thái và khóa chống lặp; không chạy encode ảnh trong request gửi yêu cầu.",
-      "note": "application processes gọi inventory và payments bằng lệnh đã duyệt. Trả hàng vận chuyển thất bại phải kiểm hàng thực nhận."
+      "note": "ReturnRequest bảo vệ điều kiện, duyệt và kiểm hàng. ResolveReturnWorkflow phối hợp inventory và payments; chỉ đóng khi hoàn tất nghĩa vụ.",
+      "queries": [],
+      "sourcePath": "packages/commerce/src/modules/returns",
+      "publicEntry": "packages/commerce/src/modules/returns/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/returns/wiring.ts",
+      "objectModel": {
+        "kind": "rich-domain",
+        "aggregates": [
+          "ReturnRequest"
+        ],
+        "entities": [
+          "ReturnItem",
+          "ReturnInspection"
+        ],
+        "valueObjects": [
+          "ReturnReason",
+          "ReturnResolution"
+        ],
+        "policies": [
+          "ReturnEligibilityPolicy",
+          "RefundAllocationPolicy"
+        ],
+        "ports": [
+          "ReturnRepository",
+          "ReturnReadModel",
+          "ReturnEvidenceReader"
+        ],
+        "facade": "ReturnsApi",
+        "useCases": [
+          "SubmitReturnUseCase",
+          "ReviewReturnUseCase",
+          "RecordInspectionUseCase",
+          "ApproveResolutionUseCase"
+        ],
+        "queries": []
+      },
+      "primaryRequirementCodes": [
+        "KH15",
+        "QT08"
+      ],
+      "collaboratingRequirementCodes": [
+        "QT06"
+      ],
+      "sourcePages": [
+        4,
+        6
+      ],
+      "workflowEntries": [
+        "resolve-return"
+      ],
+      "optionalRoutes": []
     },
     {
       "id": "content",
@@ -441,8 +1091,6 @@
         "site_contact_settings"
       ],
       "commands": [
-        "getPublishedPage",
-        "previewPage",
         "publishPage",
         "configureHomepage"
       ],
@@ -457,7 +1105,58 @@
       ],
       "acceptance": "Soạn nháp, xem trước, công bố; chính sách và liên hệ dễ tìm; xem trước không bị cache công khai.",
       "scaling": "Cache nội dung đã công bố; invalidation theo trang và bộ sưu tập; banner có bản điện thoại và desktop.",
-      "note": "Liên kết collection bằng ID của catalog, không sở hữu danh mục trùng. Cấu hình thương hiệu và liên hệ ở đây."
+      "note": "Liên kết collection bằng ID của catalog, không sở hữu danh mục trùng. Cấu hình thương hiệu và liên hệ ở đây.",
+      "queries": [
+        "getPublishedPage",
+        "previewPage"
+      ],
+      "sourcePath": "packages/commerce/src/modules/content",
+      "publicEntry": "packages/commerce/src/modules/content/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/content/wiring.ts",
+      "objectModel": {
+        "kind": "supporting-domain",
+        "aggregates": [
+          "ContentPage",
+          "Homepage"
+        ],
+        "entities": [
+          "HomepageSection"
+        ],
+        "valueObjects": [
+          "PageSlug"
+        ],
+        "policies": [
+          "ContentPublicationPolicy"
+        ],
+        "ports": [
+          "ContentRepository",
+          "PublishedContentReader"
+        ],
+        "facade": "ContentApi",
+        "useCases": [
+          "PublishPageUseCase",
+          "ConfigureHomepageUseCase"
+        ],
+        "queries": [
+          "GetPublishedPageQuery",
+          "PreviewPageQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH01",
+        "KH16",
+        "QT11"
+      ],
+      "collaboratingRequirementCodes": [
+        "QT12"
+      ],
+      "sourcePages": [
+        2,
+        4,
+        7
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "notifications",
@@ -473,8 +1172,7 @@
       ],
       "commands": [
         "enqueueTransactionalEmail",
-        "deliverNotification",
-        "getDeliveryResult"
+        "deliverNotification"
       ],
       "events": [
         "notifications.delivery-failed.v1"
@@ -484,7 +1182,48 @@
       ],
       "acceptance": "Đơn vẫn hợp lệ khi email lỗi; không gửi lại tùy ý khi worker chạy lặp; có kết quả và retry hữu hạn.",
       "scaling": "Worker nghiệp vụ và queue riêng; timeout, backoff, idempotency nhà cung cấp khi hỗ trợ.",
-      "note": "Nhận sự kiện qua contracts và consumer ở lớp application; không nhập checkout để gửi email ngay trong transaction."
+      "note": "Consumer ở composition gọi public application API sau commit. Không import checkout hoặc gửi email trong transaction tạo đơn.",
+      "queries": [
+        "getDeliveryResult"
+      ],
+      "sourcePath": "packages/commerce/src/modules/notifications",
+      "publicEntry": "packages/commerce/src/modules/notifications/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/notifications/wiring.ts",
+      "objectModel": {
+        "kind": "supporting-domain",
+        "aggregates": [
+          "NotificationDelivery"
+        ],
+        "entities": [],
+        "valueObjects": [
+          "NotificationRecipient"
+        ],
+        "policies": [
+          "NotificationRetryPolicy"
+        ],
+        "ports": [
+          "NotificationRepository",
+          "EmailSender",
+          "NotificationQueue"
+        ],
+        "facade": "NotificationsApi",
+        "useCases": [
+          "EnqueueTransactionalEmailUseCase",
+          "DeliverNotificationUseCase"
+        ],
+        "queries": [
+          "GetDeliveryResultQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "KH12"
+      ],
+      "collaboratingRequirementCodes": [],
+      "sourcePages": [
+        3
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "support",
@@ -513,7 +1252,48 @@
       ],
       "acceptance": "Khách nhận xác nhận tiếp nhận; nhân viên được phân công; ghi chú nội bộ không lộ ra ngoài.",
       "scaling": "Chống spam và phân trang; tìm đơn qua API orders; không join toàn bộ lịch sử khi mở danh sách ticket.",
-      "note": "Đổi trả do returns sở hữu; support có thể liên kết nhưng không tạo quy trình hoàn tiền thứ hai."
+      "note": "Đổi trả do returns sở hữu; support có thể liên kết nhưng không tạo quy trình hoàn tiền thứ hai.",
+      "queries": [],
+      "sourcePath": "packages/commerce/src/modules/support",
+      "publicEntry": "packages/commerce/src/modules/support/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/support/wiring.ts",
+      "objectModel": {
+        "kind": "supporting-domain",
+        "aggregates": [
+          "SupportTicket"
+        ],
+        "entities": [
+          "SupportMessage"
+        ],
+        "valueObjects": [
+          "TicketStatus"
+        ],
+        "policies": [
+          "TicketAssignmentPolicy"
+        ],
+        "ports": [
+          "SupportTicketRepository",
+          "SupportReadModel"
+        ],
+        "facade": "SupportApi",
+        "useCases": [
+          "SubmitContactUseCase",
+          "AssignTicketUseCase",
+          "ResolveTicketUseCase"
+        ],
+        "queries": []
+      },
+      "primaryRequirementCodes": [],
+      "collaboratingRequirementCodes": [
+        "KH16",
+        "QT10"
+      ],
+      "sourcePages": [
+        4,
+        7
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     },
     {
       "id": "reporting",
@@ -532,8 +1312,6 @@
         "report_export_jobs"
       ],
       "commands": [
-        "getDashboard",
-        "getSalesReport",
         "requestExport"
       ],
       "events": [
@@ -545,7 +1323,48 @@
       ],
       "acceptance": "Doanh thu và thực thu có định nghĩa riêng; trừ trả hàng hoàn tất; COD chưa đối soát không vào thực thu; xuất theo quyền.",
       "scaling": "Projection và tổng hợp nền; export chạy queue; có mốc cập nhật và khả năng đối chiếu sổ gốc.",
-      "note": "Không được sửa đơn hoặc sổ tiền để làm khớp báo cáo; bảng tổng hợp có thể dựng lại."
+      "note": "Không được sửa đơn hoặc sổ tiền để làm khớp báo cáo; bảng tổng hợp có thể dựng lại.",
+      "queries": [
+        "getDashboard",
+        "getSalesReport"
+      ],
+      "sourcePath": "packages/commerce/src/modules/reporting",
+      "publicEntry": "packages/commerce/src/modules/reporting/public/index.ts",
+      "wiringEntry": "packages/commerce/src/modules/reporting/wiring.ts",
+      "objectModel": {
+        "kind": "read-model",
+        "aggregates": [],
+        "entities": [],
+        "valueObjects": [
+          "ReportPeriod"
+        ],
+        "policies": [
+          "SalesMetricPolicy"
+        ],
+        "ports": [
+          "SalesReportReader",
+          "InventoryReportReader",
+          "ReportProjectionWriter",
+          "ReportExportWriter"
+        ],
+        "facade": "ReportingApi",
+        "useCases": [
+          "RequestExportUseCase"
+        ],
+        "queries": [
+          "GetDashboardQuery",
+          "GetSalesReportQuery"
+        ]
+      },
+      "primaryRequirementCodes": [
+        "QT13"
+      ],
+      "collaboratingRequirementCodes": [],
+      "sourcePages": [
+        7
+      ],
+      "workflowEntries": [],
+      "optionalRoutes": []
     }
   ],
   "requirements": [
@@ -554,24 +1373,44 @@
       "owner": "content",
       "collaborators": [
         "catalog"
-      ]
+      ],
+      "title": "Trang chủ",
+      "sourcePages": [
+        2
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH02",
       "owner": "catalog",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Danh mục và bộ sưu tập",
+      "sourcePages": [
+        2
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH03",
       "owner": "search",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Tìm kiếm sản phẩm",
+      "sourcePages": [
+        2
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH04",
       "owner": "search",
       "collaborators": [
         "inventory"
-      ]
+      ],
+      "title": "Lọc và sắp xếp",
+      "sourcePages": [
+        2
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH05",
@@ -579,24 +1418,44 @@
       "collaborators": [
         "media",
         "inventory"
-      ]
+      ],
+      "title": "Chi tiết sản phẩm",
+      "sourcePages": [
+        2
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH06",
       "owner": "catalog",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Hướng dẫn chọn kích cỡ",
+      "sourcePages": [
+        2
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH07",
       "owner": "cart",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Giỏ hàng",
+      "sourcePages": [
+        3
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH09",
       "owner": "checkout",
       "collaborators": [
         "customers"
-      ]
+      ],
+      "title": "Đặt hàng",
+      "sourcePages": [
+        3
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH10",
@@ -604,92 +1463,162 @@
       "collaborators": [
         "promotions",
         "fulfillment"
-      ]
+      ],
+      "title": "Mã giảm giá và phí giao",
+      "sourcePages": [
+        3
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH11",
       "owner": "payments",
       "collaborators": [
         "checkout"
-      ]
+      ],
+      "title": "Thanh toán",
+      "sourcePages": [
+        3
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH12",
       "owner": "notifications",
       "collaborators": [
         "orders"
-      ]
+      ],
+      "title": "Xác nhận và thông báo",
+      "sourcePages": [
+        3
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH13",
       "owner": "identity",
       "collaborators": [
         "customers"
-      ]
+      ],
+      "title": "Tài khoản và địa chỉ",
+      "sourcePages": [
+        4
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH14",
       "owner": "orders",
       "collaborators": [
         "fulfillment"
-      ]
+      ],
+      "title": "Lịch sử và tra cứu đơn",
+      "sourcePages": [
+        4
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH15",
       "owner": "returns",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Yêu cầu đổi trả",
+      "sourcePages": [
+        4
+      ],
+      "scope": "launch"
     },
     {
       "code": "KH16",
       "owner": "content",
       "collaborators": [
         "support"
-      ]
+      ],
+      "title": "Hỗ trợ và chính sách",
+      "sourcePages": [
+        4
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT01",
       "owner": "catalog",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Danh mục và thuộc tính",
+      "sourcePages": [
+        5
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT02",
       "owner": "catalog",
       "collaborators": [
         "media"
-      ]
+      ],
+      "title": "Thông tin sản phẩm",
+      "sourcePages": [
+        5
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT03",
       "owner": "inventory",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Nhập hàng và kiểm kê",
+      "sourcePages": [
+        5
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT04",
       "owner": "inventory",
       "collaborators": [
         "checkout"
-      ]
+      ],
+      "title": "Giữ hàng và xuất kho",
+      "sourcePages": [
+        5
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT05",
       "owner": "orders",
       "collaborators": [
         "fulfillment"
-      ]
+      ],
+      "title": "Xử lý đơn hàng",
+      "sourcePages": [
+        6
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT06",
       "owner": "payments",
       "collaborators": [
         "returns"
-      ]
+      ],
+      "title": "Thu tiền và hoàn tiền",
+      "sourcePages": [
+        6
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT07",
       "owner": "fulfillment",
       "collaborators": [
         "payments"
-      ]
+      ],
+      "title": "Giao hàng và tiền thu hộ",
+      "sourcePages": [
+        6
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT08",
@@ -697,24 +1626,44 @@
       "collaborators": [
         "inventory",
         "payments"
-      ]
+      ],
+      "title": "Duyệt đổi trả và hàng hoàn",
+      "sourcePages": [
+        6
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT09",
       "owner": "promotions",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Khuyến mãi và mã giảm giá",
+      "sourcePages": [
+        7
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT10",
       "owner": "customers",
       "collaborators": [
         "support"
-      ]
+      ],
+      "title": "Khách hàng và hỗ trợ",
+      "sourcePages": [
+        7
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT11",
       "owner": "content",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Nội dung website",
+      "sourcePages": [
+        7
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT12",
@@ -724,12 +1673,22 @@
         "fulfillment",
         "payments",
         "checkout"
-      ]
+      ],
+      "title": "Tài khoản và phân quyền",
+      "sourcePages": [
+        7
+      ],
+      "scope": "launch"
     },
     {
       "code": "QT13",
       "owner": "reporting",
-      "collaborators": []
+      "collaborators": [],
+      "title": "Tổng quan và báo cáo",
+      "sourcePages": [
+        7
+      ],
+      "scope": "launch"
     }
   ],
   "futureExtensions": [
@@ -767,5 +1726,497 @@
     "rate-limit-and-admission",
     "observability-and-audit",
     "configuration-and-secrets"
+  ],
+  "schemaVersion": 2,
+  "sourceOfTruth": {
+    "path": "docs/SCARLET_ROSE_Tong_hop_chuc_nang_website_v3.0.pdf",
+    "version": "3.0",
+    "pageCount": 10,
+    "sha256": "f97911175566b6b9c4d9f84fdd798720b0a76a4e842159581828ebe548ab6c07",
+    "role": "functional-scope",
+    "launchRequirementCount": 28,
+    "deferredRequirementCodes": [
+      "KH08"
+    ]
+  },
+  "agreedTechnicalRequirements": {
+    "source": "user-conversation",
+    "backend": "Supabase",
+    "concurrentActiveUsersTarget": 1000,
+    "capacityVerified": false,
+    "preserveHighResolutionOriginals": true,
+    "sharpResponsiveImagesRequired": true
+  },
+  "sourceLayout": {
+    "apps": [
+      "apps/web",
+      "apps/worker-media",
+      "apps/worker-jobs"
+    ],
+    "serverPackage": "packages/commerce",
+    "moduleRoot": "packages/commerce/src/modules",
+    "workflowRoot": "packages/commerce/src/workflows",
+    "compositionRoot": "packages/commerce/src/composition",
+    "apiContractsRoot": "packages/api-contracts/src",
+    "uiRoot": "packages/ui/src",
+    "moduleDirectories": [
+      "domain",
+      "application",
+      "infrastructure",
+      "public"
+    ],
+    "publicEntry": "public/index.ts",
+    "compositionEntry": "wiring.ts",
+    "runtimeSourceCreated": false
+  },
+  "dependencyPolicy": {
+    "enforcementStatus": "planned-until-application-source-exists",
+    "domain": [
+      "own-domain",
+      "pure-shared-kernel"
+    ],
+    "application": [
+      "own-domain",
+      "own-ports",
+      "declared-module-public-contracts"
+    ],
+    "infrastructure": [
+      "own-domain",
+      "own-ports",
+      "shared-infrastructure",
+      "vendor-sdks"
+    ],
+    "public": [
+      "serializable-dtos",
+      "interfaces",
+      "integration-event-contracts"
+    ],
+    "workflows": [
+      "module-public-contracts",
+      "workflow-specific-unit-of-work-ports"
+    ],
+    "composition": [
+      "module-wiring",
+      "workflow-constructors",
+      "concrete-adapters"
+    ],
+    "forbidden": [
+      "domain-imports-nextjs-supabase-sql-redis-or-another-module",
+      "module-imports-workflow-or-composition",
+      "workflow-imports-private-module-internals-or-raw-sql-client",
+      "browser-imports-commerce-package-or-server-secrets",
+      "repository-opens-new-transaction-inside-transaction-bound-workflow"
+    ]
+  },
+  "businessRules": [
+    {
+      "id": "BR01",
+      "pages": [
+        2
+      ],
+      "modules": [
+        "search",
+        "catalog",
+        "inventory"
+      ],
+      "text": "Lọc màu, kích cỡ và còn hàng phải cùng khớp một biến thể; đổi màu cập nhật đúng ảnh."
+    },
+    {
+      "id": "BR02",
+      "pages": [
+        3,
+        5,
+        8
+      ],
+      "modules": [
+        "cart",
+        "checkout",
+        "inventory"
+      ],
+      "text": "Giỏ không giữ kho; tạo đơn kiểm tra lại giá, ưu đãi, tồn; thao tác lặp không tạo đơn trùng."
+    },
+    {
+      "id": "BR03",
+      "pages": [
+        3,
+        8
+      ],
+      "modules": [
+        "promotions",
+        "checkout"
+      ],
+      "text": "Một mã mỗi đơn ở bản đầu; tổng gồm tiền hàng sau ưu đãi và phí giao."
+    },
+    {
+      "id": "BR04",
+      "pages": [
+        3,
+        8
+      ],
+      "modules": [
+        "payments",
+        "orders"
+      ],
+      "text": "Chuyển khoản chỉ đã thu sau đối soát; tiền đến sau hủy không tự khôi phục đơn."
+    },
+    {
+      "id": "BR05",
+      "pages": [
+        3
+      ],
+      "modules": [
+        "notifications",
+        "orders"
+      ],
+      "text": "Email lỗi không làm mất đơn; khách vẫn có mã để tra cứu."
+    },
+    {
+      "id": "BR06",
+      "pages": [
+        4
+      ],
+      "modules": [
+        "identity",
+        "customers",
+        "orders"
+      ],
+      "text": "Xác minh email; reset một lần có hạn; chỉ xem dữ liệu của mình; không tự gắn đơn vãng lai chỉ vì trùng số điện thoại."
+    },
+    {
+      "id": "BR07",
+      "pages": [
+        4,
+        6
+      ],
+      "modules": [
+        "orders",
+        "fulfillment"
+      ],
+      "text": "Chỉ hủy trước bàn giao; đổi sản phẩm hoặc số lượng bằng hủy và tạo lại có xác nhận; đổi địa chỉ trước bàn giao phải tính lại phí."
+    },
+    {
+      "id": "BR08",
+      "pages": [
+        4,
+        6,
+        8
+      ],
+      "modules": [
+        "returns",
+        "inventory",
+        "payments"
+      ],
+      "text": "Kiểm điều kiện và hàng thực nhận trước nhập lại bán; công bố phí và chênh lệch; chỉ đóng đổi trả khi hoàn tất nghĩa vụ."
+    },
+    {
+      "id": "BR09",
+      "pages": [
+        5
+      ],
+      "modules": [
+        "catalog"
+      ],
+      "text": "Mã SKU và tổ hợp màu kích cỡ không trùng; sản phẩm đủ thông tin và lựa chọn hợp lệ trước mở bán; giá và tồn không âm."
+    },
+    {
+      "id": "BR10",
+      "pages": [
+        5,
+        8
+      ],
+      "modules": [
+        "inventory"
+      ],
+      "text": "Quản lý từng SKU; tồn bán bằng thực có trừ giữ và cách ly; giữ, xuất, giải phóng, nhập lại chống lặp; SKU cuối chỉ một đơn giữ được."
+    },
+    {
+      "id": "BR11",
+      "pages": [
+        5,
+        8
+      ],
+      "modules": [
+        "orders",
+        "catalog",
+        "promotions"
+      ],
+      "text": "Tên và giá sản phẩm sửa sau này không đổi đơn cũ; lưu giá và phân bổ ưu đãi tại lúc đặt."
+    },
+    {
+      "id": "BR12",
+      "pages": [
+        6
+      ],
+      "modules": [
+        "fulfillment",
+        "payments"
+      ],
+      "text": "Đơn trả trước chỉ bàn giao khi thu đủ; giao thành công không đồng nghĩa đã nhận COD; hoàn không vượt phần thực thu còn lại."
+    },
+    {
+      "id": "BR13",
+      "pages": [
+        7
+      ],
+      "modules": [
+        "identity",
+        "customers",
+        "support",
+        "payments",
+        "reporting"
+      ],
+      "text": "Phân quyền theo nhiệm vụ; hoàn tiền, xuất dữ liệu khách, cấu hình tài chính có quyền riêng; thao tác quan trọng có lịch sử."
+    },
+    {
+      "id": "BR14",
+      "pages": [
+        7
+      ],
+      "modules": [
+        "reporting",
+        "orders",
+        "payments",
+        "returns"
+      ],
+      "text": "Doanh thu và thực thu khác nhau; phí giao riêng; bán chạy là số lượng bán ròng 30 ngày; số liệu đối chiếu về giao dịch gốc."
+    },
+    {
+      "id": "BR15",
+      "pages": [
+        7,
+        9
+      ],
+      "modules": [
+        "content",
+        "catalog",
+        "media"
+      ],
+      "text": "Có nháp, xem trước, công bố; SEO cho sản phẩm và danh mục; trang riêng không công khai trên công cụ tìm kiếm."
+    },
+    {
+      "id": "BR16",
+      "pages": [
+        8
+      ],
+      "modules": [
+        "returns",
+        "orders",
+        "payments",
+        "promotions"
+      ],
+      "text": "Hoàn theo giá thực trả sau phân bổ giảm; ví dụ trả áo 500.000 đồng trong đơn giảm chung nêu ở PDF thì hoàn tiền hàng 450.000 đồng."
+    },
+    {
+      "id": "BR17",
+      "pages": [
+        8,
+        10
+      ],
+      "modules": [
+        "checkout",
+        "inventory",
+        "payments"
+      ],
+      "text": "24 giờ giữ chuyển khoản là đề xuất cần chốt; đơn đã thu không tự hết hạn; các chính sách còn chờ xác nhận phải cấu hình được."
+    },
+    {
+      "id": "BR18",
+      "pages": [
+        9,
+        10
+      ],
+      "modules": [
+        "content",
+        "media",
+        "catalog",
+        "checkout"
+      ],
+      "text": "Đúng nhận diện và tiếng Việt; điện thoại và desktop không tràn ngang; form giữ dữ liệu hợp lệ, có trạng thái tải, trống, lỗi và thành công."
+    },
+    {
+      "id": "BR19",
+      "pages": [
+        9,
+        10
+      ],
+      "modules": [
+        "identity",
+        "orders",
+        "reporting"
+      ],
+      "text": "Bảo vệ dữ liệu, giới hạn thử sai, ghi lỗi, có đầu mối hỗ trợ; thử sao lưu và phục hồi trước bàn giao."
+    }
+  ],
+  "processDefinitions": [
+    {
+      "id": "place-order",
+      "className": "PlaceOrderWorkflow",
+      "owner": "checkout",
+      "modules": [
+        "checkout",
+        "customers",
+        "catalog",
+        "cart",
+        "promotions",
+        "inventory",
+        "orders",
+        "payments",
+        "fulfillment"
+      ],
+      "unitOfWork": "CheckoutUnitOfWork",
+      "pages": [
+        3,
+        5,
+        8
+      ],
+      "path": "packages/commerce/src/workflows/checkout",
+      "adapterPath": "packages/commerce/src/composition/transactions",
+      "transactionBoundary": "one-postgresql-connection-one-commit"
+    },
+    {
+      "id": "cancel-order",
+      "className": "CancelOrderWorkflow",
+      "owner": "orders",
+      "modules": [
+        "orders",
+        "inventory",
+        "promotions",
+        "payments"
+      ],
+      "unitOfWork": "CancellationUnitOfWork",
+      "pages": [
+        4,
+        6,
+        8
+      ],
+      "path": "packages/commerce/src/workflows/cancellation",
+      "adapterPath": "packages/commerce/src/composition/transactions",
+      "transactionBoundary": "one-postgresql-connection-one-commit"
+    },
+    {
+      "id": "expire-reservation",
+      "className": "ExpireReservationWorkflow",
+      "owner": "inventory",
+      "modules": [
+        "checkout",
+        "inventory",
+        "orders",
+        "payments",
+        "promotions"
+      ],
+      "unitOfWork": "ReservationExpiryUnitOfWork",
+      "pages": [
+        5,
+        8
+      ],
+      "path": "packages/commerce/src/workflows/reservation-expiry",
+      "adapterPath": "packages/commerce/src/composition/transactions",
+      "transactionBoundary": "one-postgresql-connection-one-commit"
+    },
+    {
+      "id": "handover-shipment",
+      "className": "HandoverShipmentWorkflow",
+      "owner": "fulfillment",
+      "modules": [
+        "orders",
+        "payments",
+        "inventory",
+        "fulfillment"
+      ],
+      "unitOfWork": "HandoverUnitOfWork",
+      "pages": [
+        5,
+        6
+      ],
+      "path": "packages/commerce/src/workflows/handover",
+      "adapterPath": "packages/commerce/src/composition/transactions",
+      "transactionBoundary": "one-postgresql-connection-one-commit"
+    },
+    {
+      "id": "record-payment",
+      "className": "RecordPaymentWorkflow",
+      "owner": "payments",
+      "modules": [
+        "payments",
+        "orders"
+      ],
+      "unitOfWork": "PaymentReceiptUnitOfWork",
+      "pages": [
+        3,
+        6,
+        8
+      ],
+      "path": "packages/commerce/src/workflows/payment-receipt",
+      "adapterPath": "packages/commerce/src/composition/transactions",
+      "transactionBoundary": "one-postgresql-connection-one-commit"
+    },
+    {
+      "id": "resolve-return",
+      "className": "ResolveReturnWorkflow",
+      "owner": "returns",
+      "modules": [
+        "returns",
+        "orders",
+        "inventory",
+        "payments",
+        "fulfillment"
+      ],
+      "unitOfWork": "ReturnResolutionUnitOfWork",
+      "pages": [
+        4,
+        6,
+        8
+      ],
+      "path": "packages/commerce/src/workflows/return-resolution",
+      "adapterPath": "packages/commerce/src/composition/transactions",
+      "transactionBoundary": "one-postgresql-connection-one-commit"
+    }
+  ],
+  "deferredFeatures": [
+    {
+      "name": "Yêu thích và đánh giá",
+      "codes": [
+        "KH08"
+      ],
+      "sourcePages": [
+        9
+      ]
+    },
+    {
+      "name": "Thanh toán thẻ ví và tích hợp vận chuyển tự động",
+      "codes": [],
+      "sourcePages": [
+        3,
+        9
+      ]
+    },
+    {
+      "name": "OTP tài khoản mạng xã hội SMS và kênh thông báo bổ sung",
+      "codes": [],
+      "sourcePages": [
+        9
+      ]
+    },
+    {
+      "name": "Tích điểm hạng thành viên ưu đãi sinh nhật nhắc giỏ báo có hàng",
+      "codes": [],
+      "sourcePages": [
+        9
+      ]
+    },
+    {
+      "name": "Bài viết và gợi ý phối đồ",
+      "codes": [],
+      "sourcePages": [
+        9
+      ]
+    },
+    {
+      "name": "Tư vấn kích cỡ tự động nhiều kho nhận tại cửa hàng đồng bộ kênh",
+      "codes": [],
+      "sourcePages": [
+        9
+      ]
+    }
   ]
 }
