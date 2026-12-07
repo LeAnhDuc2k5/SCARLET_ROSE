@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { articles, collections, policies } from './content';
-import { banners } from './media';
+import { editorialImages } from './media';
 import type { CMS } from './types';
 
 export function Editorial({ path, cms }: { path: string; cms: CMS }) {
@@ -68,7 +68,7 @@ export function Editorial({ path, cms }: { path: string; cms: CMS }) {
             {collections.map((c, i) => (
               <article className="collection-card" key={c.slug}>
                 <Link href={`/lookbook/${c.slug}`}>
-                  <img src={banners[i % banners.length]} alt={c.title} />
+                  <img src={editorialImages[i % editorialImages.length]} alt={c.title} />
                 </Link>
                 <div className="collection-card-body">
                   <h2>
@@ -88,8 +88,8 @@ export function Editorial({ path, cms }: { path: string; cms: CMS }) {
           <span className="eyebrow">COLLECTION</span>
           <h1>{collection.title}</h1>
           <img
-            className="editorial-hero"
-            src={banners[collections.indexOf(collection) % banners.length]}
+            className="editorial-hero editorial-hero-full"
+            src={editorialImages[collections.indexOf(collection) % editorialImages.length]}
             alt={collection.title}
           />
           <p>{collection.description}</p>
@@ -105,7 +105,7 @@ export function Editorial({ path, cms }: { path: string; cms: CMS }) {
             {articles.map((a, i) => (
               <article className="collection-card" key={a.slug}>
                 <Link href={`/lifestyle/${a.slug}`}>
-                  <img src={banners[i % banners.length]} alt={a.title} />
+                  <img src={editorialImages[i % editorialImages.length]} alt={a.title} />
                 </Link>
                 <div className="collection-card-body">
                   <h2>
@@ -146,7 +146,7 @@ export function Editorial({ path, cms }: { path: string; cms: CMS }) {
         <section className="editorial">
           <span className="eyebrow">BESPOKE · MADE JUST FOR YOU</span>
           <h1>VỀ CHÚNG TÔI</h1>
-          <img className="editorial-hero" src={banners[0]} alt="Thời trang" />
+          <img className="editorial-hero editorial-hero-full" src={editorialImages[2]} alt="Thời trang SCARLET ROSE" />
           <p>{cms.settings.about || 'SCARLET ROSE là cửa hàng thời trang nữ độc lập.'}</p>
           <Link className="outline" href="/lookbook">
             Khám phá bộ sưu tập

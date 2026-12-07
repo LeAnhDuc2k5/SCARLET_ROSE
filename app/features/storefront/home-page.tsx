@@ -127,7 +127,14 @@ export function HomePage({ setPaused, banners, slide, setSlide, products, render
       </section>
 
       <Link className="promo-wrap" href="/danh-muc/nu">
-        <img className="promo" src={promo} alt="Ưu đãi đặc biệt" />
+        <img
+          className="promo"
+          src={promo}
+          alt="Khuyến mãi Giáng Sinh SCARLET ROSE"
+          loading="lazy"
+          width={1672}
+          height={941}
+        />
       </Link>
 
       <section className="section">
