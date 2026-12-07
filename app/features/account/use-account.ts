@@ -24,6 +24,10 @@ export function useAccount(path: string, session: Session | null) {
     setPhone('');
     setAddresses([]);
     setRole('customer');
+    if (uid && path === '/customer/login') {
+      router.replace('/');
+      return;
+    }
     if (uid) {
       Promise.all([
         getProfile(uid),
@@ -39,9 +43,6 @@ export function useAccount(path: string, session: Session | null) {
         setPhone(profileResult.data?.phone || '');
         setAddresses(addressesResult.data || []);
         setRole(roleResult.data?.role || 'customer');
-        if (path === '/customer/login') {
-          router.replace(roleResult.data?.role === 'admin' ? '/admin' : '/customer/account');
-        }
       });
     }
     return () => {
@@ -108,9 +109,7 @@ export function useAccount(path: string, session: Session | null) {
       const { data, error } = await loginAccount({ email, password });
       check(error);
       if (!data.user) throw new Error('Không xác định được tài khoản.');
-      const result = await getUserRole(data.user.id);
-      check(result.error);
-      router.replace(result.data?.role === 'admin' ? '/admin' : '/customer/account');
+      router.replace('/');
     });
   }
   return {

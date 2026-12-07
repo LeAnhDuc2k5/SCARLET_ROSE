@@ -41,6 +41,10 @@ export default function Account({
     return <section className="narrow">Đang kiểm tra phiên đăng nhập…</section>;
   }
 
+  if (session && path === '/customer/login') {
+    return <section className="narrow" role="status">Đang chuyển về trang chủ…</section>;
+  }
+
   if (session && !reset && !forgot) {
     return (
       <section className="account-layout">
