@@ -38,10 +38,10 @@ export function useAdmin() {
   function openEditor(product: AdminProduct | null) {
     setEditing(product); setEditorKey(key => key + 1); setEditorDirty(false); setMessage(''); setTab('edit');
   }
-  async function load() {
+  async function load(isCurrent = () => true) {
     const catsResult = await listCategories();
+    if (!isCurrent()) return;
     if (catsResult.error) throw catsResult.error;
-    setCategories(catsResult.data || []);
 
     const [productsResult, variantsResult, profilesResult, ordersResult, historyResult] = await Promise.all([
       listProducts(),
@@ -51,6 +51,7 @@ export function useAdmin() {
       listStockHistory(),
     ]);
 
+    if (!isCurrent()) return;
     if (productsResult.error || variantsResult.error || profilesResult.error || ordersResult.error || historyResult.error) {
       throw new Error(
         productsResult.error?.message ||
@@ -61,6 +62,7 @@ export function useAdmin() {
       );
     }
 
+    setCategories(catsResult.data || []);
     setProducts(productsResult.data || []);
     setVariants(variantsResult.data || []);
     setProfiles(profilesResult.data || []);
@@ -70,26 +72,20 @@ export function useAdmin() {
   useEffect(() => {
     let alive = true;
     let generation = 0;
+    let sessionUserId: string | null | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    async function verify() {
-      const ticket = ++generation;
-      setAccess('loading');
-      setProducts([]);
-      setVariants([]);
-      setProfiles([]);
-      setOrders([]);
-      setHistory([]);
-      setOrderSelected(null);
-
+    async function verify(userId: string, ticket: number) {
+      const isCurrent = () => alive && ticket === generation;
       const { data, error } = await supabase.auth.getUser();
-      if (!alive || ticket !== generation) return;
-      if (error || !data.user) {
+      if (!isCurrent()) return;
+      if (error || !data.user || data.user.id !== userId) {
         setAccess('login');
         return;
       }
 
-      const { data: role, error: roleError } = await getUserRole(data.user.id);
-      if (!alive || ticket !== generation) return;
+      const { data: role, error: roleError } = await getUserRole(userId);
+      if (!isCurrent()) return;
       if (roleError) {
         setAccess('error');
         return;
@@ -100,29 +96,51 @@ export function useAdmin() {
       }
 
       try {
-        await load();
-        if (alive && ticket === generation) setAccess('allowed');
+        await load(isCurrent);
+        if (isCurrent()) setAccess('allowed');
       } catch (e) {
-        if (alive && ticket === generation) {
+        if (isCurrent()) {
           setMessage(String(e));
           setAccess('error');
         }
       }
     }
 
-    void verify();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-        setTimeout(() => {
-          if (alive) void verify();
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return;
+      const userId = session?.user.id ?? null;
+      // Refocusing a tab and refreshing a token can announce the same session.
+      // Keep the current editor mounted until the signed-in identity changes.
+      if (userId === sessionUserId) return;
+      sessionUserId = userId;
+      const ticket = ++generation;
+      clearTimeout(timer);
+      setAccess(userId ? 'loading' : 'login');
+      setProducts([]);
+      setVariants([]);
+      setProfiles([]);
+      setOrders([]);
+      setHistory([]);
+      setCategories([]);
+      setOrderSelected(null);
+      setEditing(null);
+      setEditorDirty(false);
+      setTab('dashboard');
+      setMessage('');
+      if (userId) {
+        // Run Supabase calls after the auth callback releases its session lock.
+        timer = setTimeout(() => {
+          if (alive && ticket === generation) void verify(userId, ticket);
         }, 0);
       }
     });
 
     return () => {
       alive = false;
+      ++generation;
+      clearTimeout(timer);
       subscription.unsubscribe();
     };
   }, []);

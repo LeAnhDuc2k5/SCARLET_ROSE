@@ -102,21 +102,89 @@ test('filter products, bulk hide selected rows and keep layout within viewport',
   await page.screenshot({ path: info.outputPath('admin-products.png'), fullPage: true });
 });
 
-test('upload JPEG is optimized; video upload and file errors stay reviewable before save', async ({ page, request }) => {
+test('upload JPEG over 15 MB is optimized; video upload and file errors stay reviewable before save', async ({ page, request }) => {
   await productsTab(page);
   await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).first().click();
   const before = await page.locator('.media-tile').count();
   const jpeg = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 800; canvas.height = 1000; const ctx = canvas.getContext('2d')!; ctx.fillStyle = '#9e283a'; ctx.fillRect(0, 0, 800, 1000); return canvas.toDataURL('image/jpeg').split(',')[1]; });
-  await page.getByLabel('Tải ảnh và video').setInputFiles({ name: 'ao.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
+  await expect(page.locator('.media-dropzone')).toContainText('tối đa 50 MB/ảnh');
+  // JPEG decoders ignore bytes after the end marker, so this remains a valid
+  // image while exercising the original-file limit without a large fixture.
+  const largeJpeg = Buffer.alloc(16 * 1024 * 1024);
+  Buffer.from(jpeg, 'base64').copy(largeJpeg);
+  await page.getByLabel('Tải ảnh và video').setInputFiles({ name: 'ao-16mb.jpg', mimeType: 'image/jpeg', buffer: largeJpeg });
   await expect(page.getByText('Đã tải 1/1 tệp. Bấm lưu để áp dụng.')).toBeVisible();
   await expect(page.locator('.media-tile')).toHaveCount(before + 1);
   const url = await page.locator('.media-tile > img').last().getAttribute('src');
   const image = await request.get(url!);
   expect(image.headers()['content-type']).toBe('image/webp');
+  expect((await image.body()).length).toBeLessThan(largeJpeg.length);
   await page.getByLabel('Tải ảnh và video').setInputFiles({ name: 'walk.webm', mimeType: 'video/webm', buffer: Buffer.from([0x1a, 0x45, 0xdf, 0xa3]) });
   await expect(page.locator('.media-video-tile video')).toHaveCount(1);
   await page.getByLabel('Tải ảnh và video').setInputFiles({ name: 'script.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
   await expect(page.locator('.media-dropzone').getByRole('alert')).toContainText('Chọn ảnh JPG');
   await expect(page.locator('.media-tile')).toHaveCount(before + 1);
   await expect(page.getByText('Có thay đổi chưa lưu')).toBeVisible();
+});
+async function announceSession(page: Page, event: string, userId?: string) {
+  await page.evaluate(async ({ event, userId }) => {
+    const storageKey = 'sb-127-auth-token';
+    let session = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (event === 'SIGNED_OUT') {
+      session = null;
+      localStorage.removeItem(storageKey);
+    } else if (userId) {
+      session.user.id = userId;
+      const parts = session.access_token.split('.');
+      const payload = JSON.parse(atob(parts[1]));
+      payload.sub = userId;
+      parts[1] = btoa(JSON.stringify(payload));
+      session.access_token = parts.join('.');
+      localStorage.setItem(storageKey, JSON.stringify(session));
+    }
+    // Exercise the real Supabase cross-tab subscription without exposing a
+    // production-only testing hook or sending requests to the live project.
+    const channel = new BroadcastChannel(storageKey);
+    channel.postMessage({ event, session });
+    await new Promise(resolve => setTimeout(resolve, 100));
+    channel.close();
+  }, { event, userId });
+}
+
+test('refocusing admin and repeated session events preserve the unsaved editor', async ({ page, context, request }) => {
+  await productsTab(page);
+  await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).first().click();
+  await page.getByLabel('Tên sản phẩm').fill('Bản nháp giữ nguyên khi chuyển tab');
+  await page.getByLabel('Giá gốc').fill('1234567');
+  const before = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string }[];
+  const roleChecks = before.filter(entry => entry.path === '/rest/v1/user_roles').length;
+  const otherTab = await context.newPage();
+  await otherTab.bringToFront();
+  await page.bringToFront();
+  await otherTab.close();
+  for (const event of ['SIGNED_IN', 'SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED']) await announceSession(page, event);
+  await expect(page.locator('.admin-gate')).toHaveCount(0);
+  await expect(page.getByLabel('Tên sản phẩm')).toHaveValue('Bản nháp giữ nguyên khi chuyển tab');
+  await expect(page.getByLabel('Giá gốc')).toHaveValue('1234567');
+  await expect(page.getByText('Có thay đổi chưa lưu')).toBeVisible();
+  const after = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string }[];
+  expect(after.filter(entry => entry.path === '/rest/v1/user_roles')).toHaveLength(roleChecks);
+});
+
+test('admin signed out in another tab immediately loses access', async ({ page }) => {
+  await productsTab(page);
+  await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).first().click();
+  await page.getByLabel('Tên sản phẩm').fill('Bản nháp của admin');
+  await announceSession(page, 'SIGNED_OUT');
+  await expect(page.getByText('Vui lòng đăng nhập.', { exact: true })).toBeVisible();
+  await expect(page.locator('.admin-shell')).toHaveCount(0);
+  await expect(page.getByLabel('Tên sản phẩm')).toHaveCount(0);
+});
+
+test('switching accounts rechecks access and blocks a customer', async ({ page, request }) => {
+  await announceSession(page, 'SIGNED_IN', '00000000-0000-4000-8000-000000000001');
+  await expect(page.getByText('Tài khoản không có quyền quản trị.', { exact: true })).toBeVisible();
+  await expect(page.locator('.admin-shell')).toHaveCount(0);
+  const entries = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string; uid?: string }[];
+  expect(entries.filter(entry => entry.uid?.endsWith('0001') && ['/rest/v1/products', '/rest/v1/product_variants'].includes(entry.path))).toEqual([]);
 });

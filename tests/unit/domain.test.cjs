@@ -85,9 +85,10 @@ test('orders cannot cancel after shipping or leave a terminal status through the
 });
 
 test('media limits reject oversized, unsupported and empty files; HTTPS URLs reject embedded credentials', () => {
-  assert.equal(describeMedia({ type: 'image/jpeg', size: IMAGE_LIMIT }, false).kind, 'image');
+  assert.equal(describeMedia({ type: 'image/jpeg', size: 16 * 1024 * 1024 }, false).kind, 'image');
+  assert.equal(describeMedia({ type: 'image/jpeg', size: 50 * 1024 * 1024 }, false).kind, 'image');
   assert.equal(describeMedia({ type: 'video/mp4', size: VIDEO_LIMIT }, true).kind, 'video');
-  assert.throws(() => describeMedia({ type: 'image/jpeg', size: IMAGE_LIMIT + 1 }, true), /15 MB/);
+  assert.throws(() => describeMedia({ type: 'image/jpeg', size: IMAGE_LIMIT + 1 }, true), /50 MB/);
   assert.throws(() => describeMedia({ type: 'video/webm', size: VIDEO_LIMIT + 1 }, true), /50 MB/);
   assert.throws(() => describeMedia({ type: 'video/mp4', size: 100 }, false));
   assert.throws(() => describeMedia({ type: 'image/svg+xml', size: 100 }, true));

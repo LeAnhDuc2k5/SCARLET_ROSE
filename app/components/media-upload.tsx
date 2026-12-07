@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { UploadCloud, LoaderCircle } from 'lucide-react';
 import { supabase } from '../lib/auth';
-import { describeMedia, prepareImage, type MediaKind } from '../features/admin/media-utils';
+import { describeMedia, IMAGE_LIMIT, prepareImage, type MediaKind } from '../features/admin/media-utils';
 
 type Props = {
   onUpload: (url: string, kind: MediaKind) => void;
@@ -54,7 +54,7 @@ export default function MediaUpload({ onUpload, multiple = false, allowVideo = f
     <label>
       {busy ? <LoaderCircle className="spin" size={28} aria-hidden="true" /> : <UploadCloud size={30} aria-hidden="true" />}
       <strong>{busy ? 'Đang tải tệp…' : allowVideo ? 'Chọn hoặc kéo ảnh & video vào đây' : 'Chọn hoặc kéo ảnh vào đây'}</strong>
-      <span>JPG/JPEG, PNG, WebP · tối đa 15 MB/ảnh</span>
+      <span>JPG/JPEG, PNG, WebP · tối đa {IMAGE_LIMIT / (1024 * 1024)} MB/ảnh</span>
       {allowVideo && <span>MP4, WebM · tối đa 50 MB/video</span>}
       <input aria-label={allowVideo ? 'Tải ảnh và video' : 'Tải ảnh'} type="file" multiple={multiple}
         accept={`image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp${allowVideo ? ',video/mp4,video/webm,.mp4,.webm' : ''}`}

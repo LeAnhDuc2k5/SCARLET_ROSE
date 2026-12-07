@@ -1,5 +1,5 @@
 export type MediaKind = 'image' | 'video';
-export const IMAGE_LIMIT = 15 * 1024 * 1024;
+export const IMAGE_LIMIT = 50 * 1024 * 1024;
 export const VIDEO_LIMIT = 50 * 1024 * 1024;
 export const MAX_IMAGES = 20;
 export const MAX_VIDEOS = 3;
@@ -17,7 +17,7 @@ export function describeMedia(file: Pick<File, 'type' | 'size'>, allowVideo: boo
   if (!media || (media.kind === 'video' && !allowVideo)) throw new Error('Chọn ảnh JPG, PNG, WebP' + (allowVideo ? ' hoặc video MP4, WebM.' : '.'));
   const limit = media.kind === 'image' ? IMAGE_LIMIT : VIDEO_LIMIT;
   if (!file.size) throw new Error('Tệp trống, vui lòng chọn tệp khác.');
-  if (file.size > limit) throw new Error(media.kind === 'image' ? 'Ảnh vượt quá 15 MB.' : 'Video vượt quá 50 MB.');
+  if (file.size > limit) throw new Error(media.kind === 'image' ? `Ảnh vượt quá ${IMAGE_LIMIT / (1024 * 1024)} MB.` : 'Video vượt quá 50 MB.');
   return media;
 }
 
