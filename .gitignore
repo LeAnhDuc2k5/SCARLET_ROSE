@@ -1,32 +1,14 @@
-# Files used to generate and inspect document drafts
-docs/.work/
-
-# Dependencies and generated output
 node_modules/
 .next/
-.turbo/
-dist/
-build/
-coverage/
-*.log
-
-# Local secrets and environment
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.pem
-*.key
-.aws/
-.codex/
-
-# Local operating system files
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# TypeScript build cache
+.env*
 *.tsbuildinfo
 
-# Next.js generated declarations
-apps/web/next-env.d.ts
+!.env.example
+
+playwright-report/
+test-results/
+
+# Local refactor snapshots, comparison results and temporary tooling.
+.refactor/
+.verification/
+supabase/.temp/

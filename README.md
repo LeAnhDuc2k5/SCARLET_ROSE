@@ -1,130 +1,90 @@
-# SCARLET ROSE
+# v0.5.1 — Women only
 
-Website thương mại điện tử chuyên thời trang nữ của SCARLET ROSE. Repository hiện có **trang chủ chạy được** bằng Next.js App Router, React và TypeScript, cùng thiết kế backend Supabase theo OOP, SOLID và Clean Architecture.
+Chỉ bán thời trang nữ. Catalog lọc category=Nữ; sản phẩm nam được ẩn bằng active=false và RLS. Menu, footer, New Arrival, bảng size và dữ liệu giỏ hàng cũ được cập nhật.
 
-Giao diện dùng logo và font thương hiệu được cung cấp, nền sáng, navy và burgundy. Bộ ảnh minh họa được tạo riêng bằng AI, không sử dụng ảnh của IVY moda.
+# Fashion Store v0.2
+Independent Next.js fashion storefront prototype. Extract to a NEW directory to preserve your v0.1 edits. Run in PowerShell:
 
-## Chạy code trên máy
-
-Yêu cầu **Node.js 22 trở lên** và **npm 10 trở lên**. Đã kiểm tra trên Node.js 24.21.0 và npm 11.19.0. Chạy các lệnh từ thư mục gốc repository, không chạy bên trong docs.
-
-```powershell
-cd C:\SR\SCARLET_ROSE
-npm ci
+```
+npm install
 npm run dev
 ```
 
-Mở **http://127.0.0.1:3000**. Dừng server bằng `Ctrl+C`. Nếu lấy code trên máy khác, thay đường dẫn `cd` bằng nơi clone repository. Lần cài đầu cần Internet để tải dependencies; ứng dụng hiện không cần file `.env` hoặc tài khoản Supabase để xem giao diện.
+Visit http://localhost:3000. For validation:
 
-Kiểm tra kiểu dữ liệu và tạo bản production:
-
-```powershell
+```
 npm run typecheck
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Chạy bản production sau khi build; dừng server dev trước để giải phóng cổng 3000:
+Stop the development server before production build. Tests use demo data and never contact a payment or authentication service. Screenshots are generated under test-results. No baseline pixel comparison is claimed.
 
-```powershell
-npm run start
+Changes: extra product samples, scrollable home product strip, search normalization and query URL, category/color filters, product thumbnail gallery, sample size table, related items, mobile expandable navigation, checkout summary, local demo order creation and lookup, account form layouts (authentication not connected). Cart and favorites retain v0.1 storage keys. Demo order stores only code, date and total, not shipping details or passwords. Child catalog remains empty. Colors and sizes are mock data, not verified stock. Shipping and payment are not implemented. Backend and admin are pending. Reference image URLs may change; replace all with authorized assets prior to publication. No original website source or official branding copied into project. Exact visual matching not verified. TypeScript transpilation syntax checked, full dependency-aware build and E2E require local execution.
+
+## v0.3 – UI refinement
+- Header grid centered on desktop, adjusted search height and spacing.
+- Separate navigation data; category links filter sample data by type.
+- Mobile filter toggle, image lightbox, Escape to dismiss, reduced-motion support.
+- Sale route currently uses a sample price threshold, not an actual discount campaign.
+- Reference screenshot is the user's v0.2 localhost image; no verified live pixel-diff yet.
+- Run `npm run build` and `npm run test:e2e` locally. No backend or real authentication added.
+
+## v0.4
+Editorial routes: /lookbook, /lookbook/beyond-effortless, /lifestyle, /lifestyle/phoi-do-cong-so, /about, /about/chinh-sach-doi-tra, /lien-he. Original demo editorial text and policies, not actual store terms. Unknown routes show an error screen (HTTP status remains 200 due to client routing). Homepage carousel has manual controls. No new dependencies. Run npm install, npm run build, npm run test:e2e. Actual visual matching and backend remain pending.
+
+## v0.5 — SCARLET ROSE catalog
+- Supabase project SCARLET_ROSE: three catalog tables created remotely, seeded with 15 reference products and 225 synthetic variants (20 units each, not actual inventory).
+- `.env.local` includes the project's public publishable key, not a secret/service-role key. Do not commit local env files.
+- `npm install`, `npm run dev`, `npm run build`; no new dependency. The server reads live active products using PostgREST, no silent mock fallback. Missing configuration/network errors show an explicit error page.
+- Product names, prices, colors and image URLs are fetched from the database. Banners and editorial content remain local. Cart, checkout and account remain demo-only; variants are database groundwork and not yet enforced by checkout. Reference images require appropriate rights before commercial use.
+- Test: modify a sample product price in Supabase Table Editor and reload the catalog; revert after testing. Test detail/search/cart, then run `npm run test:e2e`. Browser integration tests require network access and the configured project.
+
+## v0.6 – Authentication
+- `npm install` installs pinned Supabase JS SDK. Existing `.env.local` includes public URL/publishable key (not service role).
+- Supabase Authentication > URL Configuration: set Site URL to http://localhost:3000 for local development; allow http://localhost:3000/customer/account and http://localhost:3000/customer/reset. Add exact production URLs when deploying. Enable Email provider and confirmation; configure SMTP for real customer email delivery.
+- Customer account: register, verify email, login, reset/change password, profile, add/delete address, logout. Role is read-only; missing role means customer; admins are assigned manually by database administrator. No admin UI yet.
+- Signed-in cart/wishlist use customer_state with RLS; guest cart stays separate, no automatic merge. Demo checkout is NOT a real order, stock and pricing must be enforced server-side in a later release.
+- Test two accounts, reload, switch accounts, verify isolation. Verify confirmation/reset links with email delivery. Build and E2E not executed in authoring environment.
+
+## v0.7 — Admin Dashboard
+
+Mở `/admin` sau khi đăng nhập. Cấp quyền cho đúng UUID của tài khoản chủ cửa hàng bằng SQL Editor (chỉ chạy bởi chủ project):
+
+```sql
+insert into public.user_roles(user_id, role)
+values ('UUID_CUA_TAI_KHOAN_CHU_CUA_HANG', 'admin')
+on conflict (user_id) do update set role = excluded.role;
 ```
 
-Nếu cổng 3000 đang được ứng dụng khác sử dụng, chọn cổng khác:
+Lấy UUID tại Authentication > Users. Không cấp quyền cho tài khoản khách. RLS kiểm tra bảng user_roles khi đọc hồ sơ và ghi catalog. Sản phẩm mới mặc định ẩn; tồn kho mặc định 0. Giá và tồn kho cập nhật thật; checkout vẫn demo. Chỉ dùng URL ảnh có quyền sử dụng. Không có xóa vĩnh viễn hoặc doanh thu giả. Chưa triển khai quản lý đơn hàng, banner, coupon, danh mục con và upload Storage. Nếu tạo biến thể lỗi sau khi lưu sản phẩm, mở lại sản phẩm và lưu để bổ sung biến thể còn thiếu.
 
-```powershell
-npm run dev --workspace @scarlet/web -- --port 3001
-```
+## v0.8 — Orders and inventory
+- Login checks user_roles and routes admin to /admin, customers to /customer/account.
+- Checkout requires login, COD only; shipping fees not yet calculated. Orders use place_order RPC with server-side prices, inventory locks and atomic writes. Order status changes use set_order_status RPC. Cancellation before shipping restores stock. Stock history records changes after this migration.
+- Orders are visible at /customer/orders and /donhang/<UUID>; admin Orders and Stock History tabs use RLS.
+- Remote migrations orders_inventory_v08 and stock_history_v08 have been applied to SCARLET_ROSE. No need to rerun them on that project.
+- Test with non-production data: check admin redirect, customer access denial, create order, verify stock and history, cancel and check stock restored, verify other customer cannot read order. Do not use real customer details in tests.
+- Remaining: production build/E2E, real shipping and payment, product storage, categories/collections/banners/coupons, atomic product editing, checkout retry across reloads, stock availability UX. Existing demo orders are not migrated. Guest carts are separate.
 
-Khi đó mở http://127.0.0.1:3001. Server mặc định chỉ lắng nghe trên máy cục bộ.
+## v0.8.1 — CMS
+Migration catalog_cms_v081 đã áp dụng trên SCARLET_ROSE. Admin → Nội dung & danh mục: quản lý danh mục nữ, banner, bộ sưu tập, bài viết và cài đặt. Upload ảnh JPEG/PNG/WebP tối đa 5 MB. Sản phẩm có SKU, mô tả, danh mục con. Nội dung mẫu vẫn được dùng khi chưa có nội dung công khai. Chỉ dùng ảnh có quyền sử dụng. Chưa tích hợp coupon, giá giảm, phí vận chuyển hoặc cổng thanh toán. Tạo sản phẩm và biến thể vẫn chưa atomic. Kiểm tra build và E2E trên máy có dependencies.
 
-## Đã có trong bản giao diện
+## v0.9 — COD, shipping and promotions
+- Only COD; no QR, bank transfer, payment provider or webhook.
+- Admin > Vận chuyển & ưu đãi: configure fixed shipping fee and free-shipping threshold (0 disables threshold), create/enable coupons. Default fee 0 and no active coupon. Coupons are reusable until disabled or expired.
+- Admin > Sản phẩm: configure sale price and optional start/end times (browser local time).
+- Checkout: enter optional coupon, click Tính tổng thanh toán, then confirm. DB quote validates stock and calculates all amounts; placement rechecks total. If price changes, recalculate before submitting. Shipping is fixed, not a carrier quotation.
+- Admin > Đơn hàng > Chi tiết: set tracking code manually; mark COD collected only after completion. No carrier tracking API.
+- Existing Supabase migrations applied remotely; previous checkout RPC revoked so old source versions cannot place new orders. Use v0.9 for checkout.
+- Validation: SQL quote, percentage coupon, order creation tested in rollback transactions; TS transpilation syntax check only. Run npm install, npm run build and E2E locally. No real payment integration.
 
-- Trang chủ responsive cho desktop và điện thoại, menu mobile, banner chiến dịch, hàng mới, bộ sưu tập, giới thiệu thương hiệu, thiết kế nổi bật và footer.
-- Danh mục chỉ dành cho nữ: áo, đầm và quần; lọc danh mục tại trang chủ.
-- Tìm kiếm trên dữ liệu demo, hỗ trợ từ khóa tiếng Việt không dấu và trạng thái không có kết quả.
-- Xem nhanh sản phẩm, chọn màu và size; yêu cầu chọn size và vô hiệu hóa size hết tồn demo.
-- Giỏ hàng demo: thêm, tăng giảm số lượng, xóa, tính tạm tính và lưu lại trong trình duyệt sau khi tải lại trang.
-- Hộp thoại thông tin, hỗ trợ bàn phím, đóng bằng Escape và quản lý focus.
+## v1.0 release candidate
+See [release and deployment guide](docs/RELEASE-v1.0.md) for security, deployment, backups and outstanding acceptance checks. COD only.
 
-**Giới hạn hiện tại:** tên, giá, ảnh và tồn sản phẩm là dữ liệu minh họa. Giỏ lưu bằng localStorage, chưa giữ kho và chưa đồng bộ tài khoản. Đăng nhập chưa kết nối dịch vụ; chưa có API, database Supabase, checkout, thanh toán, đơn hàng, quản trị hoặc worker chạy thật. Đây là bản frontend để duyệt thiết kế, chưa phải hệ thống sẵn sàng bán hàng.
+## Feature architecture refactor
 
-## Ảnh sắc nét và tối ưu tải
+See [audit](docs/REFACTOR-AUDIT.md) and [refactor report](docs/REFACTOR-REPORT.md) for module ownership, preserved contracts, file changes and verification limits. Application code now lives under `app/features`; shared UI remains in `app/components`.
 
-Ảnh gốc giữ tại `assets/source-images`. Trang web chỉ tải các biến thể WebP trong `apps/web/public/images`, dùng `srcset`, `sizes` và kích thước pixel thực. Banner được ưu tiên tải; ảnh phía dưới tải lazy. Không phóng lớn file vượt độ phân giải gốc.
-
-Banner hiện có bản 960 và 1536 px, ảnh sản phẩm có bản 480, 960 và 1086 px. Banner 1536 px khoảng 95 KiB; từng ảnh sản phẩm khoảng 11–80 KiB tùy kích thước. Các con số là dung lượng file, không phải cam kết thời gian tải trên mọi mạng. Với ảnh chụp sản phẩm thật độ phân giải cao hơn, bổ sung các mức kích thước tương ứng trong script xử lý ảnh.
-
-Tạo lại ảnh WebP, manifest kích thước và logo đã căn viewBox sau khi thay ảnh gốc:
-
-```powershell
-npm run assets
-```
-
-Không cần chạy lệnh này ở mỗi lần khởi động vì các bản WebP đã được lưu trong repository. [Nguồn và prompt bộ ảnh](docs/design/SCARLET_ROSE_Image_Assets.md) ghi rõ các ảnh tạo riêng. Pipeline Supabase Storage, CDN và worker ảnh cho production vẫn nằm trong tài liệu kiến trúc, chưa triển khai.
-
-## Cấu trúc hiện có
-
-```text
-apps/web/
-  public/brand/                Logo vector và font thương hiệu
-  public/images/               WebP dùng trên web
-  src/app/                     Layout, trang chủ, stylesheet
-  src/components/ui/           Thành phần giao diện dùng chung
-  src/features/
-    catalog/                   Kiểu sản phẩm và dữ liệu demo
-    cart/                      Mô hình và state giỏ hàng
-    media/                     Responsive image và manifest kích thước
-    storefront/                Các phần giao diện trang chủ và hộp thoại
-assets/
-  brand/                       Logo gốc
-  source-images/               Ảnh minh họa gốc
-scripts/prepare-assets.mjs     Xử lý ảnh và nhận diện
-```
-
-Chỉnh sản phẩm tại `apps/web/src/features/catalog/data/products.ts`, giao diện tại `apps/web/src/features/storefront/components`, màu sắc và responsive tại `apps/web/src/app/globals.css`. Font Brand dùng cho tiêu đề tiếng Anh; nội dung tiếng Việt dùng font hệ thống có đủ dấu.
-
-Frontend sử dụng React function components và hook. Backend dự kiến đặt nghiệp vụ trong các đối tượng có hành vi và điều kiện hợp lệ, use case nhận interface qua constructor; module khác chỉ gọi public contract. Không đồng nhất component React với domain entity.
-
-## Nguồn chức năng và backend dự kiến
-
-[PDF chức năng phiên bản 3.0](docs/SCARLET_ROSE_Tong_hop_chuc_nang_website_v3.0.pdf) là nguồn phạm vi nghiệp vụ: 28 mã chức năng ra mắt và quy tắc trong đủ 10 trang. KH08 cùng các nhóm mở rộng trang 9 chưa triển khai. Trang chủ hiện chỉ là phần giao diện đầu tiên của phạm vi này.
-
-- Một thương hiệu chuyên đồ nữ, một kho trực tuyến, tiếng Việt và VND.
-- Khách mua không cần tài khoản; COD và chuyển khoản có đối soát theo PDF.
-- Supabase làm backend; 17 module nghiệp vụ theo modular monolith, có host web và worker riêng.
-- Mốc thiết kế **1.000 người đang sử dụng đồng thời**, có hướng mở rộng; **chưa kiểm thử tải hoặc xác nhận năng lực thực tế**.
-
-Các thư mục backend sau **chưa được tạo**, là cấu trúc dự kiến:
-
-```text
-apps/worker-media/             Xử lý ảnh lớn
-apps/worker-jobs/              Công việc nền
-packages/commerce/src/
-  modules/<module>/
-    domain/                    Aggregate, entity, value object, policy
-    application/               Use case, query, repository ports
-    infrastructure/            Adapter PostgreSQL/Supabase và mapper
-    public/                    DTO, interface và integration event
-    wiring.ts                  Lắp module tại composition root
-  workflows/                   Quy trình và giao dịch qua nhiều module
-  composition/                 Constructor injection và Unit of Work
-  shared/                      Kernel nhỏ và hạ tầng dùng chung
-packages/api-contracts/        Hợp đồng HTTP
-packages/ui/                   UI chia sẻ khi có nhiều ứng dụng
-supabase/                      Migrations và seed
-```
-
-## Tài liệu
-
-| Tài liệu | Nội dung |
-| --- | --- |
-| [Brief giao diện](docs/design/SCARLET_ROSE_Homepage_Brief.md) | Nhận diện, bố cục và phạm vi trang chủ nữ |
-| [Ảnh minh họa](docs/design/SCARLET_ROSE_Image_Assets.md) | Nguồn và prompt bộ ảnh mới |
-| [Kiến trúc OOP](docs/architecture/SCARLET_ROSE_OOP_Architecture.md) | SOLID, class, dependency rule và Unit of Work |
-| [Phân chia module](docs/architecture/SCARLET_ROSE_Module_Design.md) | 17 module, 28 mã chức năng và đối chiếu PDF |
-| [Module manifest](docs/architecture/module-manifest.json) | Module, workflow, nguồn chức năng và trạng thái triển khai |
-| [Kiến trúc chịu tải và hình ảnh](docs/architecture/SCARLET_ROSE_Kien_truc_chiu_tai_va_hinh_anh.md) | Cache, CDN, queue, giao dịch và mở rộng |
-| [Chức năng PDF](docs/SCARLET_ROSE_Tong_hop_chuc_nang_website_v3.0.pdf) | Nguồn nghiệp vụ chính |
-| [Chức năng Word](docs/SCARLET_ROSE_Tong_hop_chuc_nang_website_v3.0.docx) | Bản editable trao đổi với khách hàng |
-
-Các đặc tả 1.0 và 2.0 trong docs chỉ để tham khảo lịch sử. Khi khác nhau, ưu tiên PDF v3.0 và thay đổi phạm vi được xác nhận sau đó.
+Run `npm run typecheck`, `npm run check:unused`, `npm run test:unit`, `npm run test:e2e:fixture`, then `npm run build` with the dev server stopped. Fixture E2E uses a local fake backend and never writes to the configured Supabase project. Visual comparisons run when a local original baseline exists; otherwise those three tests skip. The original live E2E command is unchanged. No ESLint ruleset is configured; `check:unused` is a separate TypeScript check.

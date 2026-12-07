@@ -1,0 +1,216 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { supabase } from '../../lib/auth';
+import { getUserRole } from '../account/service';
+import type { AdminProduct, Variant } from '../catalog/types';
+import { listCategories } from '../cms/admin-service';
+import type { Category } from '../cms/types';
+import { type Order } from '../orders/types';
+import { readProductFields, validateProduct } from './product-validation';
+import { saveAdminProduct, listOrders, listProducts, listProfiles, listStockHistory, listVariants } from './service';
+import type { Profile, StockHistoryEntry } from './types';
+
+export function useAdmin() {
+  const [access, setAccess] = useState('loading');
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [variants, setVariants] = useState<Variant[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [tab, setTab] = useState('dashboard');
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<AdminProduct | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(0);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [orderSelected, setOrderSelected] = useState<string | null>(null);
+  const [history, setHistory] = useState<
+    StockHistoryEntry[]
+  >([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [editorKey, setEditorKey] = useState(0);
+  const [editorDirty, setEditorDirty] = useState(false);
+  function navigate(next: string) {
+    if (busy) return;
+    if (tab === 'edit' && editorDirty && !window.confirm('Bạn có thay đổi chưa lưu. Rời trang chỉnh sửa?')) return;
+    setEditorDirty(false); setTab(next); setMessage('');
+  }
+  function openEditor(product: AdminProduct | null) {
+    setEditing(product); setEditorKey(key => key + 1); setEditorDirty(false); setMessage(''); setTab('edit');
+  }
+  async function load() {
+    const catsResult = await listCategories();
+    if (catsResult.error) throw catsResult.error;
+    setCategories(catsResult.data || []);
+
+    const [productsResult, variantsResult, profilesResult, ordersResult, historyResult] = await Promise.all([
+      listProducts(),
+      listVariants(),
+      listProfiles(),
+      listOrders(),
+      listStockHistory(),
+    ]);
+
+    if (productsResult.error || variantsResult.error || profilesResult.error || ordersResult.error || historyResult.error) {
+      throw new Error(
+        productsResult.error?.message ||
+        variantsResult.error?.message ||
+        profilesResult.error?.message ||
+        ordersResult.error?.message ||
+        historyResult.error?.message
+      );
+    }
+
+    setProducts(productsResult.data || []);
+    setVariants(variantsResult.data || []);
+    setProfiles(profilesResult.data || []);
+    setOrders((ordersResult.data || []) as Order[]);
+    setHistory(historyResult.data || []);
+  }
+  useEffect(() => {
+    let alive = true;
+    let generation = 0;
+
+    async function verify() {
+      const ticket = ++generation;
+      setAccess('loading');
+      setProducts([]);
+      setVariants([]);
+      setProfiles([]);
+      setOrders([]);
+      setHistory([]);
+      setOrderSelected(null);
+
+      const { data, error } = await supabase.auth.getUser();
+      if (!alive || ticket !== generation) return;
+      if (error || !data.user) {
+        setAccess('login');
+        return;
+      }
+
+      const { data: role, error: roleError } = await getUserRole(data.user.id);
+      if (!alive || ticket !== generation) return;
+      if (roleError) {
+        setAccess('error');
+        return;
+      }
+      if (role?.role !== 'admin') {
+        setAccess('denied');
+        return;
+      }
+
+      try {
+        await load();
+        if (alive && ticket === generation) setAccess('allowed');
+      } catch (e) {
+        if (alive && ticket === generation) {
+          setMessage(String(e));
+          setAccess('error');
+        }
+      }
+    }
+
+    void verify();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        setTimeout(() => {
+          if (alive) void verify();
+        }, 0);
+      }
+    });
+
+    return () => {
+      alive = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setMessage('');
+    try {
+      await fn();
+      await load();
+      setMessage('Đã lưu thay đổi.');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const fields = readProductFields(f);
+    const validationError = validateProduct(fields, editing, variants);
+    if (validationError) { setMessage(validationError); return; }
+    const { name, price, images, colors, color_names, video_urls, sizes } = fields;
+
+    void run(async () => {
+      const saleDate = (k: string) => (f.get(k) ? new Date(String(f.get(k))).toISOString() : null);
+      const values = {
+        name,
+        price,
+        images,
+        colors,
+        color_names,
+        video_urls,
+        sale_price: f.get('sale_price') ? Number(f.get('sale_price')) : null,
+        sale_starts_at: saleDate('sale_start'),
+        sale_ends_at: saleDate('sale_end'),
+        sku: String(f.get('sku')).trim() || null,
+        description: String(f.get('description')),
+        subcategory_slug: String(f.get('subcategory')) || null,
+        category: 'Nữ',
+        active: f.get('active') === 'on',
+      };
+      const result = await saveAdminProduct(values, editing?.id || null, sizes);
+      if (result.error) {
+        if (result.error.code === 'PGRST202') throw new Error('Cơ sở dữ liệu chưa cập nhật tính năng ảnh/video và tên màu. Cần áp dụng bản cập nhật Admin.');
+        throw new Error(result.error.message);
+      }
+      setEditorDirty(false);
+      setEditing(null);
+      setTab('products');
+    });
+  }
+  return {
+    access,
+    setAccess,
+    products,
+    setProducts,
+    variants,
+    setVariants,
+    profiles,
+    setProfiles,
+    tab,
+    setTab,
+    query,
+    setQuery,
+    editing,
+    setEditing,
+    message,
+    setMessage,
+    busy,
+    setBusy,
+    selected,
+    setSelected,
+    orders,
+    setOrders,
+    orderSelected,
+    setOrderSelected,
+    history,
+    setHistory,
+    categories,
+    setCategories,
+    editorKey,
+    editorDirty,
+    setEditorDirty,
+    navigate,
+    openEditor,
+    load,
+    run,
+    save
+  };
+}

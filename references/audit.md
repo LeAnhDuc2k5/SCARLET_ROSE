@@ -1,0 +1,3 @@
+# Reference audit — 2026-12-01
+Firecrawl public-page extraction: https://ivymoda.com/ ; /danh-muc/nu ; /sanpham/ao-tweed-scarlet-aura-ms-67h0018-43973 ; /thanhtoan/giohang ; /customer/login.
+Confirmed: Montserrat, #221F20, white, asymmetric 24px buttons; home tabs and dual product photos; category filters and sorting; product size guidance, quantity, product information tabs; cart and account routes. Login scrape included a CAPTCHA; do not bypass it. Exact rendered measurements and full screenshot comparisons are outstanding. Local project uses independent demo brand and simplified data; not a replica of the original backend.
