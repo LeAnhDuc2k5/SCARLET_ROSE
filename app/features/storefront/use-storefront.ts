@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { appendCartLine } from '../cart/cart-utils';
 import { useCart } from '../cart/use-cart';
+import { cartStockError } from '../catalog/stock';
 import { selectProducts } from '../catalog/selectors';
 import { type Product } from '../catalog/types';
 import { useCheckout } from '../checkout/use-checkout';
@@ -12,8 +13,8 @@ import type { CMS } from '../cms/types';
 
 export function useStorefront(products: Product[], cms: CMS) {
   const cartState = useCart(products);
-  const { ready, favorites, scope, currentScope, changeCart } = cartState;
-  const checkoutState = useCheckout(cartState);
+  const { cart, ready, favorites, scope, currentScope, changeCart } = cartState;
+  const checkoutState = useCheckout(cartState, products);
   const customBanners = cms.content.filter((c) => c.kind === 'banner');
   const banners = customBanners.length ? customBanners.map((c) => c.image_url) : fallbackBanners;
   const kindNames = Object.fromEntries(cms.categories.map((c) => [c.slug, c.name]));
@@ -93,7 +94,14 @@ export function useStorefront(products: Product[], cms: CMS) {
       setError('Vui lòng chọn kích cỡ');
       return;
     }
-    changeCart(previous => appendCartLine(previous, product.id, selectedSize, selectedColor, quantity));
+    const matches = (line: typeof cart[number]) => line.id === product.id && line.size === selectedSize && line.color === selectedColor;
+    const pending = { id: product.id, size: selectedSize, color: selectedColor, qty: quantity };
+    const stockError = cartStockError([...cart.filter(matches), pending], [product]);
+    if (stockError) { setError(stockError); return; }
+    changeCart(previous => {
+      const next = appendCartLine(previous, product.id, selectedSize, selectedColor, quantity);
+      return cartStockError(next.filter(matches), [product]) ? previous : next;
+    });
     setQuickProduct(null);
     setError('');
     setDrawer(true);

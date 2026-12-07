@@ -1,4 +1,10 @@
 import {test,expect} from '@playwright/test';
+
+// Keep fixture stock isolated from mutations in the admin and stock suites.
+test.beforeEach(async ({ request }) => {
+  if (process.env.REFACTOR_FIXTURE) await request.get('http://127.0.0.1:3101/__reset');
+});
+
 test('homepage and responsive overflow',async({page},info)=>{await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.getByRole('heading',{name:'NEW ARRIVAL'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:info.outputPath('homepage.png'),fullPage:true});});
 test('product, cart, persistence and guest checkout gate',async({page})=>{await page.goto('/sanpham/1',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'THÊM VÀO GIỎ',exact:true}).click();await expect(page.getByText('Vui lòng chọn kích cỡ')).toBeVisible();await page.getByRole('button',{name:'M',exact:true}).click();await page.getByRole('button',{name:'THÊM VÀO GIỎ',exact:true}).click();await page.getByRole('link',{name:'XEM GIỎ HÀNG',exact:true}).click();await expect(page).toHaveURL(/\/giohang$/);await expect(page.getByText('Size: M')).toBeVisible();await page.reload({waitUntil:'domcontentloaded'});await expect(page.getByText('Size: M')).toBeVisible();await page.getByRole('link',{name:'ĐẶT HÀNG',exact:true}).click();await expect(page.getByRole('link',{name:'Đăng nhập',exact:true}).first()).toBeVisible();});
 test('search without accents',async({page})=>{await page.goto('/timkiem?q=ao%20tweed',{waitUntil:'domcontentloaded'});await expect(page.getByRole('link',{name:'Áo Tweed Scarlet Aura',exact:true}).first()).toBeVisible();});

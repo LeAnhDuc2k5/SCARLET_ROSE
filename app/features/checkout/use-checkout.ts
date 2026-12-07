@@ -4,9 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useCart } from '../cart/use-cart';
 import { placeOrder, quoteCheckout } from './service';
+import type { Product } from '../catalog/types';
+import { cartStockError } from '../catalog/stock';
 import type { CheckoutQuote as Quote } from './types';
 
-export function useCheckout({ uid, cart, ready, scope, currentScope, setCart }: Pick<ReturnType<typeof useCart>, 'uid' | 'cart' | 'ready' | 'scope' | 'currentScope' | 'setCart'>) {
+export function useCheckout({ uid, cart, ready, scope, currentScope, setCart }: Pick<ReturnType<typeof useCart>, 'uid' | 'cart' | 'ready' | 'scope' | 'currentScope' | 'setCart'>, products: Product[]) {
   const router = useRouter();
   const [coupon, setCoupon] = useState('');
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -22,9 +24,11 @@ export function useCheckout({ uid, cart, ready, scope, currentScope, setCart }: 
     setQuote(null);
     quoteSeq.current++;
     setQuoteBusy(false);
-  }, [uid, cart, coupon]);
+  }, [uid, cart, coupon, products]);
   async function calculate() {
     if (!uid || !cart.length || !ready) return;
+    const stockError = cartStockError(cart, products);
+    if (stockError) { setQuote(null); setCheckoutError(stockError); return; }
     const seq = ++quoteSeq.current;
     setQuoteBusy(true);
     setQuote(null);
@@ -45,6 +49,8 @@ export function useCheckout({ uid, cart, ready, scope, currentScope, setCart }: 
   async function checkout(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!uid || !cart.length || !quote || !ready || scope !== currentScope || submitting.current) return;
+    const stockError = cartStockError(cart, products);
+    if (stockError) { setQuote(null); setCheckoutError(stockError); return; }
     submitting.current = true;
     setPlacing(true);
     setCheckoutError('');
@@ -66,7 +72,9 @@ export function useCheckout({ uid, cart, ready, scope, currentScope, setCart }: 
       router.push('/donhang/' + data);
       router.refresh();
     } catch (e) {
-      setCheckoutError(e instanceof Error ? e.message : 'Không thể tạo đơn hàng.');
+      const message = e instanceof Error ? e.message : 'Không thể tạo đơn hàng.';
+      if (/tồn kho|hết hàng/i.test(message)) setQuote(null);
+      setCheckoutError(message);
     } finally {
       setPlacing(false);
       submitting.current = false;

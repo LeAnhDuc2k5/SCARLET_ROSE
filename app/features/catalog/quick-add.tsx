@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { money } from '../../lib/format';
 import { type Product } from './types';
 import { colorName } from './colors';
+import { colorInStock, variantStock } from './stock';
 
 type Props = {
   setQuickProduct: React.Dispatch<React.SetStateAction<Product | null>>;
@@ -19,6 +20,8 @@ type Props = {
 };
 
 export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes, size, setSize, error, cartReady, addToCart }: Props) {
+  const selectedColor = color || quickProduct.colors[0];
+  const available = colorInStock(quickProduct, selectedColor);
   return (<>
     <div className="shade" onClick={() => setQuickProduct(null)} />
     <div className="modal" role="dialog" aria-modal="true" aria-label={quickProduct.name}>
@@ -51,7 +54,7 @@ export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes
               aria-pressed={(color || quickProduct.colors[0]) === c}
               className={(color || quickProduct.colors[0]) === c ? 'chosen' : ''}
               style={{ background: c }}
-              onClick={() => setColor(c)}
+              onClick={() => { setColor(c); setSize(''); }}
             />
           ))}
         </div>
@@ -65,6 +68,8 @@ export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes
             <button
               type="button"
               className={size === s ? 'selected' : ''}
+              disabled={variantStock(quickProduct, s, selectedColor) === 0}
+              title={variantStock(quickProduct, s, selectedColor) === 0 ? 'Size ' + s + ' đã hết hàng' : 'Size ' + s}
               key={s}
               onClick={() => setSize(s)}
             >
@@ -73,11 +78,12 @@ export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes
           ))}
         </div>
       </div>
+      {!available && <p className="stock-status error" role="status">Màu này đã hết hàng.</p>}
       {error && <p className="error">{error}</p>}
       <button
         type="button"
         className="solid"
-        disabled={!cartReady}
+        disabled={!cartReady || !available || Boolean(size && variantStock(quickProduct, size, selectedColor) === 0)}
         onClick={() => addToCart(quickProduct, size, color || quickProduct.colors[0])}
       >
         THÊM VÀO GIỎ

@@ -6,6 +6,7 @@ const { readProductFields, validateProduct } = require('../../app/features/admin
 const { isAllowedRoutePattern, isKnownRoute } = require('../../app/features/storefront/routes.ts');
 const { transitions } = require('../../app/features/orders/constants.ts');
 const { describeMedia, IMAGE_LIMIT, VIDEO_LIMIT, isHttpsUrl } = require('../../app/features/admin/media-utils.ts');
+const { variantStock, colorInStock, cartStockError } = require('../../app/features/catalog/stock.ts');
 const { colorName } = require('../../app/features/catalog/colors.ts');
 const { csvCell } = require('../../app/features/admin/export-csv.ts');
 
@@ -127,6 +128,7 @@ test('catalog server retains public query filters and sale-window boundaries', a
     const url = new URL(endpoint);
     assert.equal(url.searchParams.get('active'), 'eq.true');
     assert.equal(url.searchParams.get('category'), 'eq.Nữ');
+    assert.match(url.searchParams.get('select'), /variants:product_variants\(size,color,stock\)/);
     assert.equal(options.cache, 'no-store');
     assert.equal(options.headers.apikey, 'fixture-key');
     return new Response(JSON.stringify([
@@ -150,4 +152,27 @@ test('catalog server retains public query filters and sale-window boundaries', a
     if (originalUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = originalUrl;
     if (originalKey === undefined) delete process.env.SUPABASE_PUBLISHABLE_KEY; else process.env.SUPABASE_PUBLISHABLE_KEY = originalKey;
   }
+});
+
+
+test('stock is checked against the exact size and color, including duplicate cart lines', () => {
+  const product = { ...products[0], variants: [
+    { size: 'S', color: '#ff0000', stock: 2 },
+    { size: 'M', color: '#ff0000', stock: 0 },
+    { size: 'M', color: '#ffffff', stock: 5 },
+  ] };
+  const line = { id: 1, size: 'S', color: '#ff0000', qty: 1 };
+  assert.equal(variantStock(product, 'S', '#ff0000'), 2);
+  assert.equal(variantStock(product, 'M', '#ff0000'), 0);
+  assert.equal(variantStock(product, 'M', '#ffffff'), 5);
+  assert.equal(variantStock(product, 'XL', '#ff0000'), 0);
+  assert.equal(variantStock(products[0], 'S', '#ff0000'), 0);
+  assert.equal(colorInStock(product, '#ff0000'), true);
+  assert.equal(colorInStock(product, '#000000'), false);
+  assert.equal(cartStockError([{ ...line, qty: 2 }], [product]), '');
+  assert.match(cartStockError([{ ...line, size: 'M' }], [product]), /đã hết hàng/);
+  assert.match(cartStockError([{ ...line, qty: 3 }], [product]), /chỉ còn 2/);
+  assert.match(cartStockError([line, { ...line, qty: 2 }], [product]), /chỉ còn 2/);
+  assert.match(cartStockError([{ ...line, qty: -1 }], [product]), /không hợp lệ/);
+  assert.match(cartStockError([{ ...line, id: 999 }], [product]), /không còn được bán/);
 });

@@ -5,6 +5,7 @@ import { Heart, Minus, Plus, Play } from 'lucide-react';
 import { colorName } from './colors';
 import { money } from '../../lib/format';
 import { type Product } from './types';
+import { colorInStock, variantStock } from './stock';
 
 type Props = {
   product: Product;
@@ -51,6 +52,9 @@ export function ProductDetail({
   products,
   renderCard
 }: Props) {
+  const selectedColor = color || product.colors[0];
+  const stock = variantStock(product, size, selectedColor);
+  const available = colorInStock(product, selectedColor);
   const [activeVideo, setActiveVideo] = useState<number | null>(null);
   const [videoError, setVideoError] = useState(false);
   useEffect(() => { setActiveVideo(null); setVideoError(false); }, [product.id]);
@@ -115,7 +119,7 @@ export function ProductDetail({
                   aria-pressed={(color || product.colors[0]) === c}
                   className={(color || product.colors[0]) === c ? 'chosen' : ''}
                   style={{ background: c }}
-                  onClick={() => setColor(c)}
+                  onClick={() => { setColor(c); setSize(''); setQuantity(1); }}
                 />
               ))}
             </div>
@@ -131,13 +135,19 @@ export function ProductDetail({
                   type="button"
                   key={s}
                   className={size === s ? 'selected' : ''}
-                  onClick={() => setSize(s)}
+                  disabled={variantStock(product, s, selectedColor) === 0}
+                  title={variantStock(product, s, selectedColor) === 0 ? 'Size ' + s + ' đã hết hàng' : 'Size ' + s}
+                  onClick={() => { setSize(s); setQuantity(1); }}
                 >
                   {s}
                 </button>
               ))}
             </div>
           </div>
+
+          <p className={available ? 'stock-status' : 'stock-status error'} role="status">
+            {!available ? 'Màu này đã hết hàng.' : size ? (stock ? 'Còn ' + stock + ' sản phẩm' : 'Size này đã hết hàng.') : 'Chọn size để xem số lượng còn lại.'}
+          </p>
 
           <button type="button" className="size-guide-link" onClick={() => setSizeGuide(true)}>
             Kiểm tra size của bạn
@@ -148,11 +158,11 @@ export function ProductDetail({
               Số lượng
             </p>
             <div className="quantity">
-              <button type="button" aria-label="Giảm số lượng" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
+              <button type="button" aria-label="Giảm số lượng" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}>
                 <Minus size={14} />
               </button>
               <span>{quantity}</span>
-              <button type="button" aria-label="Tăng số lượng" onClick={() => setQuantity(quantity + 1)}>
+              <button type="button" aria-label="Tăng số lượng" disabled={!size || quantity >= Math.min(stock, 100)} onClick={() => setQuantity(Math.min(stock, 100, quantity + 1))}>
                 <Plus size={14} />
               </button>
             </div>
@@ -164,7 +174,7 @@ export function ProductDetail({
             <button
               type="button"
               className="solid"
-              disabled={!cartReady}
+              disabled={!cartReady || !available || Boolean(size && stock === 0)}
               onClick={() => addToCart(product, size, color || product.colors[0], quantity)}
             >
               THÊM VÀO GIỎ

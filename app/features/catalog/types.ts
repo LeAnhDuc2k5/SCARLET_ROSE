@@ -7,6 +7,7 @@ export type Product = {
   category: string;
   images: string[];
   colors: string[];
+  variants?: Pick<Variant, 'size' | 'color' | 'stock'>[];
   color_names?: Record<string, string>;
   video_urls?: string[];
   sku?: string | null;

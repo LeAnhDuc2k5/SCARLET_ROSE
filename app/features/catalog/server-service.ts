@@ -4,7 +4,7 @@ import { Product } from './types';
 export async function getCatalog(): Promise<Product[]> {
   const { url, key } = getSupabaseServerConfig();
   const endpoint = new URL('/rest/v1/products', url);
-  const baseFields = 'id,name,price,category,images,colors,sku,description,subcategory_slug,sale_price,sale_starts_at,sale_ends_at';
+  const baseFields = 'id,name,price,category,images,colors,sku,description,subcategory_slug,sale_price,sale_starts_at,sale_ends_at,variants:product_variants(size,color,stock)';
   endpoint.searchParams.set('select', baseFields + ',video_urls,color_names');
   endpoint.searchParams.set('active', 'eq.true');
   endpoint.searchParams.set('category', 'eq.Nữ');

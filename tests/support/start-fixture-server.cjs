@@ -34,7 +34,8 @@ const initialProducts = fixture.exports.products.map((product, index) => ({
   video_urls: [], color_names: { '#332e2c': 'Nâu đen', '#e5d9c6': 'Be', '#9e283a': 'Đỏ đô' },
 }));
 let products = structuredClone(initialProducts);
-let variants = [{ id: 1, product_id: 1, color: products[0].colors[0], size: 'M', stock: 5 }];
+const initialVariants = initialProducts.flatMap(product => product.colors.flatMap(color => ['M', 'S', 'L', 'XL', 'XXL'].map(size => ({ product_id: product.id, color, size, stock: product.id === 1 && size === 'M' && color === product.colors[0] ? 5 : 20 })))).map((variant, index) => ({ id: index + 1, ...variant }));
+let variants = structuredClone(initialVariants);
 const mediaFiles = new Map();
 const categories = [
   ['ao', 'Áo'], ['ao-khoac', 'Áo khoác'], ['ao-so-mi', 'Áo sơ mi'],
@@ -61,7 +62,7 @@ const api = http.createServer(async (request, response) => {
   response.setHeader('Content-Type', 'application/json');
   const send = (data, status = 200) => { response.writeHead(status); response.end(JSON.stringify(data)); };
   if (url.pathname === '/__requests') { send(requests); return; }
-  if (url.pathname === '/__reset') { states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = [{ id: 1, product_id: 1, color: products[0].colors[0], size: 'M', stock: 5 }]; mediaFiles.clear(); send({}); return; }
+  if (url.pathname === '/__reset') { states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); send({}); return; }
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const rawBody = Buffer.concat(chunks);
@@ -98,6 +99,8 @@ const api = http.createServer(async (request, response) => {
       for (const row of rows) Object.assign(row, body);
     }
     if (url.searchParams.get('active') === 'eq.true') rows = rows.filter(product => product.active);
+    if (url.searchParams.get('category') === 'eq.Nữ') rows = rows.filter(product => product.category === 'Nữ');
+    if (url.searchParams.get('select')?.includes('product_variants')) rows = rows.map(product => ({ ...product, variants: variants.filter(variant => variant.product_id === product.id).map(({size,color,stock}) => ({size,color,stock})) }));
     single(rows); return;
   }
   if (table === 'product_variants') {
@@ -130,6 +133,19 @@ const api = http.createServer(async (request, response) => {
     if (request.method === 'POST') states.set(uid, body);
     single([states.get(uid) || { user_id: uid, cart: [{ id: uid.endsWith('0002') ? 2 : 1, size: uid.endsWith('0002') ? 'L' : 'M', color: products[0].colors[0], qty: 1 }], wishlist: [2] }]);
     return;
+  }
+  if (table === 'quote_checkout' || table === 'place_order_v09') {
+    const quantities = new Map();
+    for (const line of body?.p_lines || []) {
+      const key = JSON.stringify([line.id, line.size, line.color]);
+      const quantity = (quantities.get(key) || 0) + line.qty;
+      quantities.set(key, quantity);
+      const variant = variants.find(item => item.product_id === line.id && item.size === line.size && item.color === line.color);
+      const product = products.find(item => item.id === line.id && item.active && item.category === 'Nữ');
+      if (!product || !variant || !Number.isSafeInteger(line.qty) || line.qty < 1 || variant.stock < quantity) {
+        send({ message: 'Không đủ tồn kho' }, 400); return;
+      }
+    }
   }
   if (table === 'quote_checkout') {
     // A delayed quote exposes stale-response regressions without a real payment/order.

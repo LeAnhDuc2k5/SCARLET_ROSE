@@ -1342,6 +1342,18 @@ main.store-main {
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+.sizes button:disabled {
+  color: var(--sr-muted);
+  background: var(--sr-stone);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.stock-status {
+  font-size: 14px;
+  color: var(--sr-muted);
+}
+
 .sizes button:hover {
   border-color: var(--sr-navy);
 }

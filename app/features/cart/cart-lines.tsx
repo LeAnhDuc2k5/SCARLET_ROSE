@@ -3,6 +3,7 @@
 import { Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { money } from '../../lib/format';
+import { variantStock } from '../catalog/stock';
 import { type Product } from '../catalog/types';
 import type { CartLine as Line } from './types';
 
@@ -30,6 +31,7 @@ export function CartLines({ cartReady, cart, setDrawer, products, changeCart, to
       cart.map((l, i) => {
         const p = products.find((item) => item.id === l.id);
         if (!p) return null;
+        const stock = variantStock(p, l.size, l.color);
         return (
           <div className="cartline" key={`${l.id}-${l.size}-${l.color}-${i}`}>
             <img loading="lazy" decoding="async" src={p.images[0]} alt={p.name} />
@@ -43,6 +45,7 @@ export function CartLines({ cartReady, cart, setDrawer, products, changeCart, to
                 <span className="color" style={{ background: l.color }} title={l.color} />
               </div>
               <strong>{money(p.price * l.qty)}</strong>
+              {l.qty > stock && <p className="error" role="status">{stock === 0 ? 'Size này đã hết hàng. Vui lòng xóa hoặc chọn size khác.' : 'Chỉ còn ' + stock + ' sản phẩm cho size và màu này.'}</p>}
               <div className="cartline-actions">
                 <div className="quantity">
                   <button
@@ -61,10 +64,10 @@ export function CartLines({ cartReady, cart, setDrawer, products, changeCart, to
                   <button
                     type="button"
                     aria-label="Tăng số lượng"
-                    disabled={!cartReady}
+                    disabled={!cartReady || l.qty >= Math.min(stock, 100)}
                     onClick={() =>
                       changeCart((a) =>
-                        a.map((x, j) => (j === i ? { ...x, qty: x.qty + 1 } : x))
+                        a.map((x, j) => (j === i ? { ...x, qty: Math.min(stock, 100, x.qty + 1) } : x))
                       )
                     }
                   >
