@@ -3,6 +3,7 @@
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { supabase } from '../../lib/auth';
+import { GoogleSignIn } from './google-sign-in';
 import { AddressBook } from './address-book';
 import { saveProfile } from './service';
 import { useAccount } from './use-account';
@@ -34,7 +35,9 @@ export default function Account({
     register,
     forgot,
     reset,
-    submit
+    submit,
+    googleBusy,
+    googleSignIn
   } = useAccount(path, session);
 
   if (!ready) {
@@ -143,6 +146,8 @@ export default function Account({
                   : 'ĐĂNG NHẬP'}
           </h1>
         </div>
+
+        {!forgot && !reset && <GoogleSignIn register={register} busy={busy} loading={googleBusy} onClick={googleSignIn} />}
 
         <form className="checkout-form" onSubmit={submit}>
           {register && (

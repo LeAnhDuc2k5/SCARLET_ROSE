@@ -83,6 +83,7 @@ const api = http.createServer(async (request, response) => {
     mediaFiles.set(key, { bytes: Buffer.from(await file.arrayBuffer()), type: file.type });
     send({ Key: key }); return;
   }
+  if (url.pathname === '/auth/v1/settings') { send({ external: { google: true } }); return; }
   if (url.pathname === '/auth/v1/user') {
     send(uid ? { id: uid, email: 'fixture@example.test', user_metadata: {} } : { message: 'Unauthorized' }, uid ? 200 : 401);
     return;

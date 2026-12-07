@@ -42,3 +42,24 @@ export function addAddress(uid: string | undefined, form: FormData) {
     .select('id,recipient,phone,address')
     .single();
 }
+
+export async function googleSignInUrl(origin: string) {
+  const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/auth/v1/settings', {
+    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
+  }).catch(() => { throw new Error('Không thể kết nối Google lúc này. Vui lòng thử lại hoặc dùng email.'); });
+  if (!response.ok) throw new Error('Không thể kết nối Google lúc này. Vui lòng thử lại hoặc dùng email.');
+  const settings = await response.json();
+  if (!settings.external?.google) throw new Error('Đăng nhập Google chưa được bật. Vui lòng dùng email hoặc thử lại sau.');
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: new URL('/customer/login', origin).href,
+      skipBrowserRedirect: true,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error || !data.url) throw new Error('Không thể mở đăng nhập Google. Vui lòng thử lại.');
+  return data.url;
+}

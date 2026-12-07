@@ -3,13 +3,15 @@
 import type { Session } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { getAddresses, getProfile, getUserRole, loginAccount, registerAccount, requestPasswordReset, updatePassword } from './service';
+import { getAddresses, getProfile, getUserRole, googleSignInUrl, loginAccount, registerAccount, requestPasswordReset, updatePassword } from './service';
+import { googleCallbackError } from './oauth';
 import type { Address } from './types';
 
 export function useAccount(path: string, session: Session | null) {
   const router = useRouter();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -17,6 +19,13 @@ export function useAccount(path: string, session: Session | null) {
   const uid = session?.user.id;
   useEffect(() => {
     setMessage('');
+    if (path === '/customer/login' || path === '/customer/register') {
+      const error = googleCallbackError(new URL(window.location.href));
+      if (error) {
+        setMessage(error.message);
+        window.history.replaceState(window.history.state, '', error.path);
+      }
+    }
   }, [path]);
   useEffect(() => {
     let live = true;
@@ -66,8 +75,16 @@ export function useAccount(path: string, session: Session | null) {
   const register = path.endsWith('/register');
   const forgot = path.endsWith('/forgot');
   const reset = path.endsWith('/reset');
+  function googleSignIn() {
+    if (busy) return;
+    setGoogleBusy(true);
+    void run(async () => {
+      window.location.assign(await googleSignInUrl(window.location.origin));
+    }).finally(() => setGoogleBusy(false));
+  }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const f = new FormData(e.currentTarget);
     const email = String(f.get('email') || '');
     const password = String(f.get('password') || '');
@@ -132,6 +149,8 @@ export function useAccount(path: string, session: Session | null) {
     register,
     forgot,
     reset,
-    submit
+    submit,
+    googleBusy,
+    googleSignIn
   };
 }

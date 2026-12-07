@@ -176,3 +176,18 @@ test('stock is checked against the exact size and color, including duplicate car
   assert.match(cartStockError([{ ...line, qty: -1 }], [product]), /không hợp lệ/);
   assert.match(cartStockError([{ ...line, id: 999 }], [product]), /không còn được bán/);
 });
+
+
+test('Google callback errors are readable and cleaned without accepting a redirect destination', () => {
+  const { googleCallbackError } = require('../../app/features/account/oauth.ts');
+  const cancelled = googleCallbackError(new URL('https://shop.example.test/customer/login?next=https://outside.test/#error=access_denied&error_description=Denied'));
+  assert.match(cancelled.message, /đã hủy/);
+  const cancelledUrl = new URL(cancelled.path, 'https://shop.example.test');
+  assert.equal(cancelledUrl.origin, 'https://shop.example.test');
+  assert.equal(cancelledUrl.pathname, '/customer/login');
+  assert.equal(cancelledUrl.searchParams.get('next'), 'https://outside.test/');
+  const failed = googleCallbackError(new URL('https://shop.example.test/customer/login?error=server_error&error_description=details&campaign=one'));
+  assert.match(failed.message, /Không thể hoàn tất/);
+  assert.equal(failed.path, '/customer/login?campaign=one');
+  assert.equal(googleCallbackError(new URL('https://shop.example.test/customer/login#access_token=fixture-token')), null);
+});

@@ -88,3 +88,8 @@ See [release and deployment guide](docs/RELEASE-v1.0.md) for security, deploymen
 See [audit](docs/REFACTOR-AUDIT.md) and [refactor report](docs/REFACTOR-REPORT.md) for module ownership, preserved contracts, file changes and verification limits. Application code now lives under `app/features`; shared UI remains in `app/components`.
 
 Run `npm run typecheck`, `npm run check:unused`, `npm run test:unit`, `npm run test:e2e:fixture`, then `npm run build` with the dev server stopped. Fixture E2E uses a local fake backend and never writes to the configured Supabase project. Visual comparisons run when a local original baseline exists; otherwise those three tests skip. The original live E2E command is unchanged. No ESLint ruleset is configured; `check:unused` is a separate TypeScript check.
+
+
+## Google sign-in
+
+Google login and registration setup, consent-screen branding and deployment checks: [Google Auth guide](docs/GOOGLE-AUTH.md). OAuth secrets belong in Supabase provider settings, never in the repository.
