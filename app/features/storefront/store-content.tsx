@@ -35,8 +35,6 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
     checkout,
     banners,
     path,
-    slide,
-    setSlide,
     filter,
     setFilter,
     sort,
@@ -58,7 +56,6 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
     filterOpen,
     setFilterOpen,
     setZoom,
-    setPaused,
     hydrated,
     addToCart,
     product,
@@ -72,7 +69,7 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
   const availableColors = Array.from(
     new Set(products.filter((item) => item.category === 'Nữ').flatMap((item) => item.colors))
   );
-  if (isHome) return (<HomePage setPaused={setPaused} banners={banners} slide={slide} setSlide={setSlide} products={products} renderCard={renderCard} />);
+  if (isHome) return (<HomePage banners={banners} products={products} renderCard={renderCard} />);
 
   if (product) return (<ProductDetail
     product={product}

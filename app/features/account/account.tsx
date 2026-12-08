@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '../../lib/auth';
+import { adminEntryUrl } from '../../lib/admin-routing';
 import { GoogleSignIn } from './google-sign-in';
 import { AddressBook } from './address-book';
 import { saveProfile } from './service';
@@ -89,7 +90,7 @@ export default function Account({
 
           <div className="account-hero-actions">
             {role === 'admin' && (
-              <Link className="account-pill-btn primary" href="/admin">
+              <Link className="account-pill-btn primary" href={adminEntryUrl(typeof window === 'undefined' ? undefined : window.location.origin)}>
                 <ShieldCheck size={14} strokeWidth={1.7} />
                 <span>Trang quản trị</span>
               </Link>
@@ -100,7 +101,7 @@ export default function Account({
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  check((await supabase.auth.signOut()).error);
+                  check((await supabase.auth.signOut({ scope: 'local' })).error);
                   router.push('/customer/login');
                 })
               }

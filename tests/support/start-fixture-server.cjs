@@ -37,6 +37,7 @@ let products = structuredClone(initialProducts);
 const initialVariants = initialProducts.flatMap(product => product.colors.flatMap(color => ['M', 'S', 'L', 'XL', 'XXL'].map(size => ({ product_id: product.id, color, size, stock: product.id === 1 && size === 'M' && color === product.colors[0] ? 5 : 20 })))).map((variant, index) => ({ id: index + 1, ...variant }));
 let variants = structuredClone(initialVariants);
 const mediaFiles = new Map();
+const subscribers = new Map();
 const categories = [
   ['ao', 'Áo'], ['ao-khoac', 'Áo khoác'], ['ao-so-mi', 'Áo sơ mi'],
   ['ao-polo', 'Áo polo'], ['ao-thun', 'Áo thun'], ['ao-len', 'Áo len'],
@@ -62,7 +63,7 @@ const api = http.createServer(async (request, response) => {
   response.setHeader('Content-Type', 'application/json');
   const send = (data, status = 200) => { response.writeHead(status); response.end(JSON.stringify(data)); };
   if (url.pathname === '/__requests') { send(requests); return; }
-  if (url.pathname === '/__reset') { states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); send({}); return; }
+  if (url.pathname === '/__reset') { states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const rawBody = Buffer.concat(chunks);
@@ -91,6 +92,26 @@ const api = http.createServer(async (request, response) => {
   if (url.pathname === '/auth/v1/logout') { send({}); return; }
   const table = url.pathname.split('/').pop();
   const single = (data) => send(request.headers.accept?.includes('vnd.pgrst.object') ? data[0] : data);
+  if (table === 'subscribe_community') {
+    const email = String(body?.p_email || '').trim().toLowerCase();
+    if (body?.p_consent !== true || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { send({ message: 'Email hoặc sự đồng ý nhận tin không hợp lệ.' }, 400); return; }
+    if (!subscribers.has(email)) subscribers.set(email, {
+      id: '30000000-0000-4000-8000-' + String(subscribers.size + 1).padStart(12, '0'), email,
+      coupon_code: 'SR5-' + (subscribers.size + 1).toString(16).padStart(20, '0').toUpperCase(),
+      created_at: new Date().toISOString(), consented_at: new Date().toISOString(), subscribed: true, redeemed_order_id: null,
+    });
+    const row = subscribers.get(email); row.subscribed = true;
+    send({ code: row.coupon_code, discount_percent: 5, used: Boolean(row.redeemed_order_id) }); return;
+  }
+  if (table === 'community_subscribers') {
+    if (!uid?.endsWith('0099')) { send({ message: 'Forbidden' }, 403); return; }
+    if (request.method === 'PATCH') {
+      const row = [...subscribers.values()].find(row => row.id === url.searchParams.get('id')?.replace('eq.', ''));
+      if (!row) { send({ message: 'Not found' }, 404); return; }
+      row.subscribed = body.subscribed; single([row]); return;
+    }
+    single([...subscribers.values()]); return;
+  }
   if (table === 'products') {
     let rows = products;
     if (request.method === 'PATCH') {

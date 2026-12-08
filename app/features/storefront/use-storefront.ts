@@ -8,7 +8,7 @@ import { cartStockError } from '../catalog/stock';
 import { selectProducts } from '../catalog/selectors';
 import { type Product } from '../catalog/types';
 import { useCheckout } from '../checkout/use-checkout';
-import { banners as fallbackBanners } from '../cms/media';
+import { heroBanners } from '../cms/media';
 import type { CMS } from '../cms/types';
 
 export function useStorefront(products: Product[], cms: CMS) {
@@ -16,11 +16,10 @@ export function useStorefront(products: Product[], cms: CMS) {
   const { cart, ready, favorites, scope, currentScope, changeCart } = cartState;
   const checkoutState = useCheckout(cartState, products);
   const customBanners = cms.content.filter((c) => c.kind === 'banner');
-  const banners = customBanners.length ? customBanners.map((c) => c.image_url) : fallbackBanners;
+  const banners = heroBanners(customBanners.map((c) => c.image_url));
   const kindNames = Object.fromEntries(cms.categories.map((c) => [c.slug, c.name]));
   const path = usePathname();
   const router = useRouter();
-  const [slide, setSlide] = useState(0);
   const [drawer, setDrawer] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [query, setQuery] = useState('');
@@ -37,13 +36,8 @@ export function useStorefront(products: Product[], cms: CMS) {
   const [activeImage, setActiveImage] = useState(0);
   const [filterOpen, setFilterOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  useEffect(() => {
-    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const i = setInterval(() => setSlide((s) => (s + 1) % banners.length), 6000);
-    return () => clearInterval(i);
-  }, [paused, banners.length]);
+
   useEffect(() => {
     setSize('');
     setColor('');
@@ -128,8 +122,6 @@ export function useStorefront(products: Product[], cms: CMS) {
     kindNames,
     path,
     router,
-    slide,
-    setSlide,
     drawer,
     setDrawer,
     mobile,
@@ -162,8 +154,6 @@ export function useStorefront(products: Product[], cms: CMS) {
     setFilterOpen,
     zoom,
     setZoom,
-    paused,
-    setPaused,
     hydrated,
     setHydrated,
     addToCart,

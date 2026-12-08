@@ -4,7 +4,7 @@ import { STORE_CONTACT, policies } from '../features/cms/content';
 import type { CMS } from '../features/cms/types';
 import { BrandLogo } from './brand-logo';
 
-export function StoreFooter({ cms }: { cms: CMS }) {
+export function StoreFooter({ cms, onOpenCommunity }: { cms: CMS; onOpenCommunity?: () => void }) {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -35,6 +35,7 @@ export function StoreFooter({ cms }: { cms: CMS }) {
           <h3>Thương hiệu</h3>
           <Link href="/about">Về chúng tôi</Link>
           <Link href="/lookbook">Bộ sưu tập</Link>
+          {onOpenCommunity && <button type="button" className="community-footer-link" onClick={onOpenCommunity}>Cộng đồng · Ưu đãi 5%</button>}
           <Link href="/lifestyle">Lifestyle</Link>
           <Link href="/lien-he">Liên hệ</Link>
         </div>

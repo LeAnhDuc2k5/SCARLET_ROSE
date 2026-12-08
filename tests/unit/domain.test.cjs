@@ -191,3 +191,64 @@ test('Google callback errors are readable and cleaned without accepting a redire
   assert.equal(failed.path, '/customer/login?campaign=one');
   assert.equal(googleCallbackError(new URL('https://shop.example.test/customer/login#access_token=fixture-token')), null);
 });
+
+const { adminHostRoute, adminEntryUrl, storefrontUrl, hostnameOf } = require('../../app/lib/admin-routing.ts');
+
+test('admin host routing denies the storefront and untrusted hosts access to internal admin paths', () => {
+  for (const host of ['scarletrose.vn', 'www.scarletrose.vn', 'evil.test', 'admin.scarletrose.vn.evil.test', 'scarletrose.vn, admin.scarletrose.vn']) {
+    for (const path of ['/admin', '/admin/', '/admin/login', '/ADMIN', '/%61dmin', '/admin%2flogin']) {
+      assert.equal(adminHostRoute(host, path).action, 'block', host + path);
+    }
+    assert.equal(adminHostRoute(host, '/sanpham/16').action, 'next');
+  }
+  assert.equal(adminHostRoute('scarletrose.vn', '/administrator').action, 'next');
+  assert.equal(adminHostRoute('localhost:3000', '/admin').action, 'next');
+  assert.equal(adminHostRoute('127.0.0.1:3100', '/admin/login').action, 'next');
+  assert.equal(hostnameOf('ADMIN.SCARLETROSE.VN.:443'), 'admin.scarletrose.vn');
+});
+
+test('admin origin serves only the dashboard, its own login, assets and a private robots response', () => {
+  for (const host of ['admin.scarletrose.vn', 'admin.localhost:3000']) {
+    assert.deepEqual(adminHostRoute(host, '/'), { action: 'rewrite', path: '/admin' });
+    assert.deepEqual(adminHostRoute(host, '/login'), { action: 'rewrite', path: '/admin/login' });
+    assert.deepEqual(adminHostRoute(host, '/admin'), { action: 'redirect', path: '/' });
+    assert.deepEqual(adminHostRoute(host, '/admin/login'), { action: 'redirect', path: '/login' });
+    for (const path of ['/customer/register', '/customer/account', '/sanpham/16', '/api/admin', '/sitemap.xml']) {
+      assert.equal(adminHostRoute(host, path).action, 'block');
+    }
+    assert.equal(adminHostRoute(host, '/robots.txt').action, 'robots');
+    assert.equal(adminHostRoute(host, '/brand/google-g.png').action, 'next');
+  }
+  assert.equal(adminEntryUrl('https://scarletrose.vn'), 'https://admin.scarletrose.vn/');
+  assert.equal(adminEntryUrl('http://localhost:3000'), 'http://localhost:3000/admin');
+  assert.equal(storefrontUrl('https://admin.scarletrose.vn'), 'https://scarletrose.vn/');
+  assert.equal(storefrontUrl('http://admin.localhost:3000'), 'http://localhost:3000/');
+});
+
+test('middleware blocks forged forwarded-host and marks admin responses non-cacheable', () => {
+  const { middleware } = require('../../middleware.ts');
+  const { NextRequest } = require('next/server');
+  const main = middleware(new NextRequest('https://scarletrose.vn/admin?test=1', { headers: {
+    host: 'scarletrose.vn', 'x-forwarded-host': 'admin.scarletrose.vn',
+  } }));
+  assert.equal(main.status, 404);
+  assert.match(main.headers.get('cache-control'), /no-store/);
+  const admin = middleware(new NextRequest('https://admin.scarletrose.vn/?test=1', { headers: { host: 'admin.scarletrose.vn' } }));
+  assert.equal(new URL(admin.headers.get('x-middleware-rewrite')).pathname, '/admin');
+  assert.equal(new URL(admin.headers.get('x-middleware-rewrite')).search, '?test=1');
+  assert.match(admin.headers.get('x-robots-tag'), /noindex/);
+  assert.match(admin.headers.get('cache-control'), /no-store/);
+  assert.equal(admin.headers.get('set-cookie'), null);
+  const alias = middleware(new NextRequest('http://127.0.0.1:3000/admin', { headers: { host: 'admin.scarletrose.vn' } }));
+  assert.equal(alias.headers.get('location'), 'https://admin.scarletrose.vn/');
+});
+
+
+test('hero includes Christmas once with fallback or CMS banners and retains the original promo', () => {
+  const { banners, promo, heroBanners } = require('../../app/features/cms/media.ts');
+  assert.equal(banners.length, 3);
+  assert.equal(banners[2], promo);
+  assert.deepEqual(heroBanners(), banners);
+  assert.deepEqual(heroBanners(['custom-a.webp', 'custom-b.webp']), ['custom-a.webp', 'custom-b.webp', promo]);
+  assert.deepEqual(heroBanners(['custom-a.webp', promo, 'custom-a.webp']), ['custom-a.webp', promo]);
+});

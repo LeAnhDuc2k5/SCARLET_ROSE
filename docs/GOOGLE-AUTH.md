@@ -46,3 +46,8 @@ The client checks whether Google is enabled before redirecting. If configuration
 Run npm run test:unit, npm run check:unused -- --incremental false, and npx playwright test --config=playwright.fixture.config.ts tests/google-auth.spec.ts tests/login.spec.ts. Browser tests use local synthetic OAuth redirects, not real Google accounts. A live OAuth consent and return-to-site check is still required after provider setup.
 
 Button assets come from Google's official [branding guidance](https://developers.google.com/identity/branding-guidelines); Google Sans is distributed with its license in public/fonts/google-sans-OFL.txt.
+
+
+## Admin subdomain
+
+Admin có luồng đăng nhập riêng tại https://admin.scarletrose.vn/login. Thêm URL này vào Supabase Redirect URLs cùng các URL khách hàng hiện tại; callback tại Google vẫn là Supabase /auth/v1/callback. Phiên Admin được tách theo origin và chỉ user_roles.role = admin được phép truy cập. Xem [Admin subdomain](ADMIN-SUBDOMAIN.md) cho cấu hình đầy đủ và URL local. Chưa xác nhận allowlist production đã được cập nhật qua dashboard.

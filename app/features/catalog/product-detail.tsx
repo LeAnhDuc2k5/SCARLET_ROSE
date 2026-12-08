@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Heart, Minus, Plus, Play } from 'lucide-react';
 import { colorName } from './colors';
 import { money } from '../../lib/format';
@@ -55,46 +55,152 @@ export function ProductDetail({
   const selectedColor = color || product.colors[0];
   const stock = variantStock(product, size, selectedColor);
   const available = colorInStock(product, selectedColor);
+  const mediaCount = product.images.length + (product.video_urls?.length || 0);
   const [activeVideo, setActiveVideo] = useState<number | null>(null);
   const [videoError, setVideoError] = useState(false);
-  useEffect(() => { setActiveVideo(null); setVideoError(false); }, [product.id]);
+  const mediaTrack = useRef<HTMLDivElement>(null);
+  const trackWidth = useRef(0);
+  const scrolledMedia = useRef(0);
+  const currentMedia = activeVideo === null ? activeImage : product.images.length + activeVideo;
+
+  function selectMedia(index: number) {
+    if (index === currentMedia || index < 0 || index >= mediaCount) return;
+    setVideoError(false);
+    if (index < product.images.length) {
+      setActiveVideo(null);
+      setActiveImage(index);
+    } else {
+      setActiveVideo(index - product.images.length);
+    }
+  }
+
+  useEffect(() => {
+    setActiveVideo(null);
+    setVideoError(false);
+    scrolledMedia.current = 0;
+    if (mediaTrack.current) mediaTrack.current.scrollLeft = 0;
+  }, [product.id]);
+
+  useEffect(() => {
+    const track = mediaTrack.current;
+    if (!track) return;
+    if (window.matchMedia('(max-width: 900px)').matches && scrolledMedia.current !== currentMedia) {
+      track.scrollLeft = currentMedia * track.clientWidth;
+      scrolledMedia.current = currentMedia;
+    }
+    const observer = new ResizeObserver(() => {
+      if (trackWidth.current === track.clientWidth) return;
+      trackWidth.current = track.clientWidth;
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        track.scrollLeft = currentMedia * track.clientWidth;
+      }
+    });
+    observer.observe(track);
+    track.querySelectorAll('video').forEach(video => {
+      if (Number(video.dataset.mediaIndex) !== currentMedia) video.pause();
+    });
+    return () => observer.disconnect();
+  }, [currentMedia]);
+  useEffect(() => {
+    const track = mediaTrack.current;
+    if (!track) return;
+    let startX = 0;
+    let startY = 0;
+    const start = (event: TouchEvent) => {
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    };
+    const move = (event: TouchEvent) => {
+      if (event.touches.length !== 1 || !window.matchMedia('(max-width: 900px)').matches) return;
+      const dx = event.touches[0].clientX - startX;
+      const dy = event.touches[0].clientY - startY;
+      const outward = (track.scrollLeft <= 1 && dx > 0)
+        || (track.scrollLeft >= track.scrollWidth - track.clientWidth - 1 && dx < 0);
+      if (outward && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    // Keep outward swipes at the ends of the gallery from triggering browser history.
+    track.addEventListener('touchstart', start, { passive: true });
+    track.addEventListener('touchmove', move, { passive: false });
+    return () => {
+      track.removeEventListener('touchstart', start);
+      track.removeEventListener('touchmove', move);
+    };
+  }, [product.id]);
   return ((
     <>
       <div className="detail">
         <div className="gallery detail-gallery">
           <div className="thumbs">
-            {product.images.map((s, i) => (
-              <button
-                type="button"
-                key={s}
-                className={activeVideo === null && activeImage === i ? 'active-thumb' : ''}
-                onClick={() => { setActiveVideo(null); setActiveImage(i); }}
-                aria-label={`Ảnh ${i + 1}`}
-              >
-                <img loading="lazy" decoding="async" src={s} alt={product.name} />
+            {product.images.map((url, index) => (
+              <button type="button" key={url} className={currentMedia === index ? 'active-thumb' : ''}
+                onClick={() => selectMedia(index)} aria-label={`Ảnh ${index + 1}`} aria-pressed={currentMedia === index}>
+                <img loading="lazy" decoding="async" src={url} alt={product.name} />
               </button>
             ))}
-            {(product.video_urls || []).map((url, index) => <button type="button" key={url} className={`video-thumb ${activeVideo === index ? 'active-thumb' : ''}`} aria-label={`Video sản phẩm ${index + 1}`} onClick={() => { setActiveVideo(index); setVideoError(false); }}><Play size={22} /><span>Video {index + 1}</span></button>)}
+            {(product.video_urls || []).map((url, index) => (
+              <button type="button" key={url} className={`video-thumb ${activeVideo === index ? 'active-thumb' : ''}`}
+                aria-label={`Video sản phẩm ${index + 1}`} aria-pressed={activeVideo === index}
+                onClick={() => selectMedia(product.images.length + index)}>
+                <Play size={22} /><span>Video {index + 1}</span>
+              </button>
+            ))}
           </div>
-          {activeVideo !== null && product.video_urls?.[activeVideo] ? <div className="product-video-player"><video key={product.video_urls[activeVideo]} controls playsInline preload="metadata" src={product.video_urls[activeVideo]} aria-label={`Video ${product.name}`} onError={() => setVideoError(true)} />{videoError && <p role="status">Không thể phát video này. Vui lòng thử lại sau.</p>}</div> : <button
-            type="button"
-            className="zoom-trigger"
-            disabled={!hydrated}
-            onClick={() => setZoom(true)}
-            aria-label="Phóng to ảnh"
-          >
-            <img
-              className="main-photo"
-              decoding="async"
-              src={product.images[activeImage] || product.images[0]}
-              alt={product.name}
-            />
-          </button>}
+          <div className="detail-stage">
+            <div className="detail-media-track" ref={mediaTrack} role="region" aria-label="Ảnh và video sản phẩm" tabIndex={0}
+              onScroll={(event) => {
+                const track = event.currentTarget;
+                if (track.clientWidth && window.matchMedia('(max-width: 900px)').matches) {
+                  const index = Math.round(track.scrollLeft / track.clientWidth);
+                  scrolledMedia.current = index;
+                  selectMedia(index);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (mediaCount < 2 || (event.target as HTMLElement).closest('video')) return;
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                const direction = event.key === 'ArrowLeft' ? -1 : 1;
+                if (window.matchMedia('(max-width: 900px)').matches) {
+                  const track = event.currentTarget;
+                  track.scrollBy({ left: direction * track.clientWidth, behavior: 'smooth' });
+                } else {
+                  selectMedia((currentMedia + direction + mediaCount) % mediaCount);
+                }
+              }}>
+              {product.images.map((url, index) => (
+                <button type="button" key={url}
+                  className={`zoom-trigger detail-media-slide ${currentMedia === index ? 'is-active' : ''}`}
+                  aria-hidden={currentMedia !== index} tabIndex={currentMedia === index ? 0 : -1}
+                  disabled={!hydrated} aria-label="Phóng to ảnh"
+                  onClick={() => { if (activeVideo === null) setZoom(true); }}>
+                  <img className={currentMedia === index ? 'main-photo' : 'gallery-photo'} draggable={false}
+                    decoding="async" loading={index === 0 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'auto'}
+                    src={url} alt={product.name} />
+                </button>
+              ))}
+              {(product.video_urls || []).map((url, index) => (
+                <div key={url} className={`product-video-player detail-media-slide ${activeVideo === index ? 'is-active' : ''}`}
+                  aria-hidden={activeVideo !== index}>
+                  <video controls playsInline preload={activeVideo === index ? 'metadata' : 'none'} src={url}
+                    data-media-index={product.images.length + index} aria-label={`Video ${product.name}`}
+                    tabIndex={activeVideo === index ? 0 : -1}
+                    onError={() => { if (activeVideo === index) setVideoError(true); }} />
+                  {videoError && activeVideo === index && <p role="status">Không thể phát video này. Vui lòng thử lại sau.</p>}
+                </div>
+              ))}
+            </div>
+            {mediaCount > 1 && (
+              <span className="detail-media-count" aria-live="polite" aria-atomic="true">
+                {currentMedia + 1} / {mediaCount}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="info">
           <div>
-            <span className="detail-sku">SKU: {product.sku || `DEMO-${product.id}`}</span>
             <h1>{product.name}</h1>
           </div>
 
@@ -126,9 +232,12 @@ export function ProductDetail({
           </div>
 
           <div>
-            <p className="option-label" style={{ marginBottom: 10 }}>
-              Kích cỡ
-            </p>
+            <div className="detail-option-heading">
+              <p className="option-label">Kích cỡ</p>
+              <button type="button" className="size-guide-link" onClick={() => setSizeGuide(true)}>
+                Kiểm tra size của bạn
+              </button>
+            </div>
             <div className="sizes">
               {sizes.map((s) => (
                 <button
@@ -149,14 +258,8 @@ export function ProductDetail({
             {!available ? 'Màu này đã hết hàng.' : size ? (stock ? 'Còn ' + stock + ' sản phẩm' : 'Size này đã hết hàng.') : 'Chọn size để xem số lượng còn lại.'}
           </p>
 
-          <button type="button" className="size-guide-link" onClick={() => setSizeGuide(true)}>
-            Kiểm tra size của bạn
-          </button>
-
-          <div>
-            <p className="option-label" style={{ marginBottom: 10 }}>
-              Số lượng
-            </p>
+          <div className="detail-quantity-row">
+            <p className="option-label">Số lượng</p>
             <div className="quantity">
               <button type="button" aria-label="Giảm số lượng" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}>
                 <Minus size={14} />
@@ -183,6 +286,7 @@ export function ProductDetail({
               type="button"
               className="outline inline"
               aria-label="Yêu thích"
+              aria-pressed={favorites.includes(product.id)}
               onClick={() => toggleFavorite(product.id)}
             >
               <Heart
@@ -200,7 +304,7 @@ export function ProductDetail({
           <details>
             <summary>CHI TIẾT SẢN PHẨM</summary>
             <p>
-              Mã: {product.sku || `DEMO-${product.id}`}. Danh mục: {product.category}.
+              Danh mục: {product.category}.
             </p>
           </details>
           <details>

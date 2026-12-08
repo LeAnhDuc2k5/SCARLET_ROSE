@@ -4,64 +4,18 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { type Product } from '../catalog/types';
 import { promo } from '../cms/media';
+import { HeroCarousel } from './hero-carousel';
 
 type Props = {
-  setPaused: React.Dispatch<React.SetStateAction<boolean>>;
   banners: string[];
-  slide: number;
-  setSlide: React.Dispatch<React.SetStateAction<number>>;
   products: Product[];
   renderCard: (p: Product) => React.JSX.Element;
 };
 
-export function HomePage({ setPaused, banners, slide, setSlide, products, renderCard }: Props) {
+export function HomePage({ banners, products, renderCard }: Props) {
   return ((
     <>
-      <section
-        className="hero"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
-        }}
-      >
-        <Link className="hero-link" href="/danh-muc/nu">
-          <img
-            className="hero-img"
-            fetchPriority="high"
-            src={banners[slide % banners.length]}
-            alt="Bộ sưu tập thời trang SCARLET ROSE"
-          />
-        </Link>
-        <button
-          type="button"
-          className="prev"
-          onClick={() => setSlide((slide + banners.length - 1) % banners.length)}
-          aria-label="Trước"
-        >
-          <ChevronLeft size={18} strokeWidth={1.6} />
-        </button>
-        <button
-          type="button"
-          className="next"
-          onClick={() => setSlide((slide + 1) % banners.length)}
-          aria-label="Sau"
-        >
-          <ChevronRight size={18} strokeWidth={1.6} />
-        </button>
-        <div className="dots">
-          {banners.map((_, i) => (
-            <button
-              type="button"
-              key={i}
-              aria-label={`Banner ${i + 1}`}
-              className={i === slide ? 'active' : ''}
-              onClick={() => setSlide(i)}
-            />
-          ))}
-        </div>
-      </section>
+      <HeroCarousel banners={banners} />
 
       <section className="section">
         <div className="section-header">

@@ -93,3 +93,8 @@ Run `npm run typecheck`, `npm run check:unused`, `npm run test:unit`, `npm run t
 ## Google sign-in
 
 Google login and registration setup, consent-screen branding and deployment checks: [Google Auth guide](docs/GOOGLE-AUTH.md). OAuth secrets belong in Supabase provider settings, never in the repository.
+
+
+## Admin subdomain
+
+Bản hiện tại dùng https://admin.scarletrose.vn/ cho quản trị và chặn /admin trên website bán hàng. Xem [cấu hình Admin subdomain](docs/ADMIN-SUBDOMAIN.md) để thiết lập Nginx, DNS/SSL, Supabase redirect URL và kiểm thử local.

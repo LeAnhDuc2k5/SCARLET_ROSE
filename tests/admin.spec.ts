@@ -60,10 +60,20 @@ test('create product with named colors, sale percentage, ordered images and vide
   const product = (await response.json()).find((product: { name: string }) => product.name === 'Áo lụa mới');
   await page.goto(`/sanpham/${product.id}`);
   await expect(page.getByText('Màu sắc: Đen tuyền', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Video sản phẩm 1', exact: true }).click();
+  const mobileGallery = (page.viewportSize()?.width || 1440) <= 900;
+  if (mobileGallery) {
+    await page.locator('.detail-media-track').evaluate(track => { track.scrollLeft = track.scrollWidth - track.clientWidth; });
+  } else {
+    await page.getByRole('button', { name: 'Video sản phẩm 1', exact: true }).click();
+  }
+  await expect(page.locator('.product-video-player video')).toBeVisible();
   await expect(page.locator('.product-video-player video')).toHaveAttribute('src', 'https://example.test/walk.webm');
   await expect(page.locator('.product-video-player video')).toHaveAttribute('controls', '');
-  await page.getByRole('button', { name: 'Ảnh 1', exact: true }).click();
+  if (mobileGallery) {
+    await page.locator('.detail-media-track').evaluate(track => { track.scrollLeft = 0; });
+  } else {
+    await page.getByRole('button', { name: 'Ảnh 1', exact: true }).click();
+  }
   await expect(page.getByRole('button', { name: 'Phóng to ảnh' })).toBeVisible();
 });
 

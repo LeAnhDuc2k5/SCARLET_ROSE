@@ -43,7 +43,7 @@ export function addAddress(uid: string | undefined, form: FormData) {
     .single();
 }
 
-export async function googleSignInUrl(origin: string) {
+export async function googleSignInUrl(origin: string, destination: '/customer/login' | '/login' | '/admin/login' = '/customer/login') {
   const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/auth/v1/settings', {
     headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
     cache: 'no-store',
@@ -55,7 +55,7 @@ export async function googleSignInUrl(origin: string) {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: new URL('/customer/login', origin).href,
+      redirectTo: new URL(destination, origin).href,
       skipBrowserRedirect: true,
       queryParams: { prompt: 'select_account' },
     },

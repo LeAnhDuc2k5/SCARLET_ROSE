@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { CommunityPopup } from '../community/community-popup';
 import { StoreFooter } from '../../components/store-footer';
 import { StoreHeader } from '../../components/store-header';
 import { CartDrawer } from '../cart/cart-drawer';
@@ -16,6 +18,8 @@ import { useStorefront } from './use-storefront';
 
 export default function Store({ products, cms }: { products: Product[]; cms: CMS }) {
   const state = useStorefront(products, cms);
+  const [communityOpen, setCommunityOpen] = useState(false);
+  useEffect(() => { setCommunityOpen(false); }, [state.path]);
   const {
     cart,
     favorites,
@@ -95,7 +99,9 @@ export default function Store({ products, cms }: { products: Product[]; cms: CMS
         <ProductLightbox setZoom={setZoom} product={product} activeImage={activeImage} setActiveImage={setActiveImage} />
       )}
 
-      <StoreFooter cms={cms} />
+      <StoreFooter cms={cms} onOpenCommunity={() => setCommunityOpen(true)} />
+      <CommunityPopup open={communityOpen} setOpen={setCommunityOpen} eligible={state.isHome}
+        blocked={Boolean(drawer || mobile || quickProduct || sizeGuide || zoom || state.filterOpen)} />
 
       {sizeGuide && (
         <SizeGuide setSizeGuide={setSizeGuide} sizes={sizes} />
