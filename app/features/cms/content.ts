@@ -1,5 +1,10 @@
 
 
+export const STORE_CONTACT = {
+  address: 'P108-D3 ngõ 215 Tô Hiệu, Cầu Giấy, Hà Nội',
+  email: 'scarletrose3108@gmail.com',
+};
+
 export const collections = [
   {
     slug: 'beyond-effortless',

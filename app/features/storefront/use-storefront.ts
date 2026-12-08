@@ -78,13 +78,14 @@ export function useStorefront(products: Product[], cms: CMS) {
     return () => window.removeEventListener('keydown', handler);
   }, []);
   useEffect(() => {
-    if (!(drawer || quickProduct || sizeGuide || zoom)) return;
+    const lockFilter = filterOpen && window.innerWidth <= 900;
+    if (!(drawer || quickProduct || sizeGuide || zoom || lockFilter)) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [drawer, quickProduct, sizeGuide, zoom]);
+  }, [drawer, quickProduct, sizeGuide, zoom, filterOpen]);
   function addToCart(product: Product, selectedSize: string, selectedColor: string, quantity = 1) {
     if (!ready || scope !== currentScope) {
       setError('Đang tải giỏ hàng');
@@ -118,7 +119,6 @@ export function useStorefront(products: Product[], cms: CMS) {
   const isCheckout = path === '/thanhtoan';
   const isFav = path === '/yeuthich';
   const isSearch = path === '/timkiem';
-  const categoryName = 'Nữ';
   const listing = selectProducts(products, { path, favorites, query, kind, kindNames, shadeColor, filter, sort });
   return {
     ...cartState,
@@ -174,7 +174,6 @@ export function useStorefront(products: Product[], cms: CMS) {
     isCheckout,
     isFav,
     isSearch,
-    categoryName,
     listing
   };
 }

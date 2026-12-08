@@ -1,5 +1,6 @@
+import { Mail, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
-import { articles, collections, policies } from './content';
+import { STORE_CONTACT, articles, collections, policies } from './content';
 import { editorialImages } from './media';
 import type { CMS } from './types';
 
@@ -156,14 +157,36 @@ export function Editorial({ path, cms }: { path: string; cms: CMS }) {
         <section className="narrow">
           <span className="eyebrow">HỖ TRỢ KHÁCH HÀNG</span>
           <h1>LIÊN HỆ</h1>
-          <p>
-            {cms.settings.hotline
-              ? `Hotline: ${cms.settings.hotline}`
-              : 'Kênh hỗ trợ chính thức chưa được cấu hình.'}
-          </p>
+          <div className="contact-cards">
+            <div className="contact-card">
+              <MapPin size={18} strokeWidth={1.7} aria-hidden="true" />
+              <div>
+                <strong>Địa chỉ</strong>
+                <p>{STORE_CONTACT.address}</p>
+              </div>
+            </div>
+            <div className="contact-card">
+              <Mail size={18} strokeWidth={1.7} aria-hidden="true" />
+              <div>
+                <strong>Email</strong>
+                <p>
+                  <a href={`mailto:${STORE_CONTACT.email}`}>{STORE_CONTACT.email}</a>
+                </p>
+              </div>
+            </div>
+            {cms.settings.hotline && (
+              <div className="contact-card">
+                <Phone size={18} strokeWidth={1.7} aria-hidden="true" />
+                <div>
+                  <strong>Hotline</strong>
+                  <p>{cms.settings.hotline}</p>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="narrow-actions">
             <Link className="outline" href="/page/order_find">
-              Tra cứu đơn hàng thử nghiệm
+              Tra cứu đơn hàng
             </Link>
           </div>
         </section>

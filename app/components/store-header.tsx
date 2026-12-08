@@ -2,7 +2,8 @@
 
 import { Headphones, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { CMS } from '../features/cms/types';
 import { BrandLogo } from './brand-logo';
 
@@ -37,10 +38,26 @@ export function StoreHeader({
   onOpenCart,
 }: StoreHeaderProps) {
   const [mobileGroup, setMobileGroup] = useState(-1);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const pathname = usePathname();
+  const mobileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMobileSearchOpen(pathname === '/timkiem');
+  }, [pathname]);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     onSearchSubmit(query.trim());
+  }
+
+  function handleMobileSearchToggle() {
+    const next = !mobileSearchOpen;
+    if (next && mobileOpen) onMobileToggle();
+    setMobileSearchOpen(next);
+    if (next) {
+      requestAnimationFrame(() => mobileInputRef.current?.focus());
+    }
   }
 
   return (
@@ -59,15 +76,30 @@ export function StoreHeader({
 
       <header className="site-header">
         <div className="header-inner">
-          <button
-            type="button"
-            className="icon mobile-toggle"
-            onClick={onMobileToggle}
-            aria-label="Menu"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X size={20} strokeWidth={1.6} /> : <Menu size={20} strokeWidth={1.6} />}
-          </button>
+          <div className="mobile-left">
+            <button
+              type="button"
+              className="icon mobile-toggle"
+              onClick={() => {
+                if (!mobileOpen && mobileSearchOpen) setMobileSearchOpen(false);
+                onMobileToggle();
+              }}
+              aria-label="Menu"
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X size={20} strokeWidth={1.6} /> : <Menu size={20} strokeWidth={1.6} />}
+            </button>
+
+            <button
+              type="button"
+              className={`icon mobile-search-toggle ${mobileSearchOpen ? 'active' : ''}`}
+              onClick={handleMobileSearchToggle}
+              aria-label="Tìm kiếm"
+              aria-expanded={mobileSearchOpen}
+            >
+              {mobileSearchOpen ? <X size={19} strokeWidth={1.6} /> : <Search size={19} strokeWidth={1.6} />}
+            </button>
+          </div>
 
           <nav className={`header-nav ${mobileOpen ? 'open' : ''}`} aria-label="Điều hướng chính">
             {navItems.map((item, i) => (
@@ -158,14 +190,40 @@ export function StoreHeader({
           </div>
         </div>
 
-        <form className="mobile-search-bar" onSubmit={handleSubmit} role="search">
-          <Search size={16} strokeWidth={1.6} />
-          <input
-            aria-label="Tìm kiếm trên di động"
-            placeholder="Tìm kiếm thiết kế..."
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-          />
+        <form
+          className={`mobile-search-bar ${mobileSearchOpen ? 'open' : ''}`}
+          onSubmit={handleSubmit}
+          role="search"
+        >
+          <div className="mobile-search-field">
+            <Search size={16} strokeWidth={1.6} aria-hidden="true" />
+            <input
+              ref={mobileInputRef}
+              aria-label="Tìm kiếm trên di động"
+              placeholder="Tìm kiếm thiết kế..."
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+            />
+            {query && (
+              <button
+                type="button"
+                className="mobile-search-clear"
+                aria-label="Xóa từ khóa"
+                onClick={() => {
+                  onQueryChange('');
+                  mobileInputRef.current?.focus();
+                }}
+              >
+                <X size={15} strokeWidth={1.7} />
+              </button>
+            )}
+            {query.trim() && (
+              <button type="submit" className="mobile-search-submit">
+                Tìm
+              </button>
+            )}
+          </div>
         </form>
       </header>
     </>

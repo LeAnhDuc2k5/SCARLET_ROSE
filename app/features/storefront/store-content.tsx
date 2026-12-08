@@ -67,9 +67,12 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
     isCheckout,
     isFav,
     isSearch,
-    categoryName,
     listing
-  } = state; if (isHome) return (<HomePage setPaused={setPaused} banners={banners} slide={slide} setSlide={setSlide} products={products} renderCard={renderCard} />);
+  } = state;
+  const availableColors = Array.from(
+    new Set(products.filter((item) => item.category === 'Nữ').flatMap((item) => item.colors))
+  );
+  if (isHome) return (<HomePage setPaused={setPaused} banners={banners} slide={slide} setSlide={setSlide} products={products} renderCard={renderCard} />);
 
   if (product) return (<ProductDetail
     product={product}
@@ -138,6 +141,8 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
       setFilterOpen={setFilterOpen}
       filterOpen={filterOpen}
       cms={cms}
+      path={path}
+      availableColors={availableColors}
       kind={kind}
       setKind={setKind}
       shadeColor={shadeColor}
@@ -147,7 +152,6 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
       setSort={setSort}
       isFav={isFav}
       isSearch={isSearch}
-      categoryName={categoryName}
       sort={sort}
       listing={listing}
       renderCard={renderCard}

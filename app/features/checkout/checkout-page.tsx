@@ -59,10 +59,7 @@ export function CheckoutPage({
             cartList
           ) : !uid ? (
             <div className="empty-state">
-              <p>
-                Vui lòng đăng nhập để đặt hàng. Giỏ hàng khách vãng lai không tự động gộp vào
-                tài khoản.
-              </p>
+              <p>Vui lòng đăng nhập để đặt hàng.</p>
               <Link className="solid" href="/customer/login">
                 Đăng nhập
               </Link>

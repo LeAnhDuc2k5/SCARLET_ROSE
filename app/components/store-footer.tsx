@@ -1,5 +1,6 @@
+import { Mail, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
-import { policies } from '../features/cms/content';
+import { STORE_CONTACT, policies } from '../features/cms/content';
 import type { CMS } from '../features/cms/types';
 import { BrandLogo } from './brand-logo';
 
@@ -12,11 +13,22 @@ export function StoreFooter({ cms }: { cms: CMS }) {
           <p className="footer-tagline">
             {cms.settings.about || 'Thời trang nữ thiết kế — Thanh lịch, chuẩn mực và tinh tế trong từng đường cắt may.'}
           </p>
-          {cms.settings.hotline && (
-            <p className="footer-tagline">
-              <strong>Hotline:</strong> {cms.settings.hotline}
+          <div className="footer-contact-list">
+            <p>
+              <MapPin size={14} strokeWidth={1.7} aria-hidden="true" />
+              <span>{STORE_CONTACT.address}</span>
             </p>
-          )}
+            <p>
+              <Mail size={14} strokeWidth={1.7} aria-hidden="true" />
+              <a href={`mailto:${STORE_CONTACT.email}`}>{STORE_CONTACT.email}</a>
+            </p>
+            {cms.settings.hotline && (
+              <p>
+                <Phone size={14} strokeWidth={1.7} aria-hidden="true" />
+                <span>Hotline: {cms.settings.hotline}</span>
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="footer-col">
