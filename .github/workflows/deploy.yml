@@ -1,0 +1,121 @@
+name: Deploy SCARLET ROSE to VPS
+
+'on':
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scarlet-rose-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Build and deploy exact main commit over SSH
+        shell: bash
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$VPS_SSH_KEY" && test -n "$VPS_KNOWN_HOSTS"
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ssh -T -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 \
+            deploy@103.90.225.147 "bash -s -- $GITHUB_SHA" <<'DEPLOY'
+          set -euo pipefail
+          umask 077
+          sha="$1"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          base=/var/www/scarlet-rose
+          repo=https://github.com/LeAnhDuc2k5/SCARLET_ROSE.git
+          config="$base/SCARLET_ROSE/.env.local"
+          mkdir -p "$base/releases"
+          exec 9>"$base/.deploy.lock"
+          flock -w 60 9
+          test -s "$config"
+
+          latest="$(git ls-remote "$repo" refs/heads/main | cut -f1)"
+          if [[ "$sha" != "$latest" ]]; then
+            echo "Skipping superseded commit $sha"
+            exit 0
+          fi
+
+          old="$(pm2 jlist | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));const p=a.find(x=>x.name==="scarlet-rose"&&x.pm2_env.status==="online");if(!p)process.exit(1);process.stdout.write(p.pm2_env.pm_cwd)')"
+          test -f "$old/package.json"
+          curl -fsS --max-time 20 -o /dev/null http://127.0.0.1:3000/
+
+          release="$(mktemp -d "$base/releases/$sha.XXXXXX")"
+          git clone --no-checkout --branch main "$repo" "$release"
+          git -C "$release" checkout --detach "$sha"
+          install -m 600 "$config" "$release/.env.local"
+          cd "$release"
+          npm ci --include=dev
+          npm audit --audit-level=moderate
+          npm run test:unit
+          npm run build
+          npm run typecheck
+          test -s .next/BUILD_ID
+
+          latest="$(git ls-remote "$repo" refs/heads/main | cut -f1)"
+          if [[ "$sha" != "$latest" ]]; then
+            echo "A newer main commit arrived; keeping current production."
+            exit 0
+          fi
+
+          start_app() {
+            pm2 start npm --name scarlet-rose --cwd "$1" -- start -- --hostname 127.0.0.1 --port 3000
+          }
+          healthy() {
+            for attempt in $(seq 1 30); do
+              if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3000/; then
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+          switching=0
+          rollback() {
+            rc=$?
+            trap - EXIT HUP INT TERM
+            if [[ "$switching" == 1 ]]; then
+              echo "Deployment failed; restoring previous release: $old"
+              pm2 delete scarlet-rose || true
+              if start_app "$old" && healthy; then
+                pm2 save || true
+                echo "Previous release restored."
+              else
+                echo "Rollback failed; inspect PM2 manually." >&2
+              fi
+            fi
+            exit "$rc"
+          }
+          trap rollback EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM HUP
+
+          switching=1
+          pm2 delete scarlet-rose
+          start_app "$release"
+          healthy
+          pm2 save
+          switching=0
+          echo "Deployed $sha at $release"
+          # Retain releases for rollback. Monitor disk and prune unused releases manually.
+          DEPLOY
