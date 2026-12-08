@@ -2,6 +2,20 @@
 
 The login and registration pages use Supabase Google OAuth. The same Google flow signs in an existing member or creates a new Supabase Auth user. Successful sign-in returns to the homepage. Role checks remain in the database; a Google identity does not grant admin access.
 
+## Current local configuration (2026-12-08)
+
+- Google Cloud project: SCARLET ROSE (`scarlet-rose-517016`). OAuth client: SCARLET ROSE Web, type Web application.
+- Branding name is SCARLET ROSE and the owner-selected square logo has been saved.
+- Audience remains External / Testing for local development. The owner account has been added to test users. No production domain has been configured.
+- Google provider is enabled in Supabase project `dosswdqklskohiyfxiuu`. Its Client Secret is stored only in the provider settings. Nonce and email security defaults remain enabled.
+- Site URL: `http://localhost:3000`. Allowed OAuth return URL: `http://localhost:3000/customer/login`.
+- Google redirect URI: `https://dosswdqklskohiyfxiuu.supabase.co/auth/v1/callback`.
+- Live checks passed: public Auth settings report Google enabled; the authorize endpoint redirects to Google with the configured client and callback; browser sign-in returns to the local homepage; Supabase Auth has recorded a Google identity/sign-in.
+
+The real Google account/consent screen currently displays `dosswdqklskohiyfxiuu.supabase.co`, despite the saved SCARLET ROSE branding. Do not claim that the public consent name/logo is verified. To show the brand on Google, complete brand verification with a public website and required policy links when preparing deployment. Supabase documents [consent screen branding and verification](https://supabase.com/docs/guides/auth/social-sign-in/auth-google#setup-consent-screen-branding); a custom Auth domain is another optional improvement.
+
+Before production: replace Site URL with the HTTPS website origin, add its exact `/customer/login` return URL, complete Google branding requirements and make the app available to the intended customer audience. Keep the local callback only while it is needed for development.
+
 ## Google Cloud setup
 
 1. Open Google Auth Platform in the Google Cloud project that owns this website.
