@@ -1,8 +1,7 @@
 // Banner assets supplied by SCARLET ROSE, served from this application.
 export const banners = [
-  '/banners/scarlet-red-architecture.webp',
-  '/banners/scarlet-exclusive-collection.webp',
-  '/banners/scarlet-street-style.webp',
+  '/banners/scarlet-luxury-fashion.webp',
+  '/banners/scarlet-bespoke-exclusive.webp',
 ];
 
 export const promo = '/banners/scarlet-christmas.webp';
