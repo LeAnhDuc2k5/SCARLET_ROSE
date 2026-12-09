@@ -5,6 +5,7 @@ import { getCMS } from '../features/cms/server-service';
 import { isAllowedRoutePattern, isKnownRoute } from '../features/storefront/routes';
 import Store from '../features/storefront/store';
 import { siteOrigin } from '../lib/site';
+import { LEGAL_PAGES, isLegalPath } from '../features/legal/pages';
 
 export const dynamic = 'force-dynamic';
 type Props = {
@@ -16,6 +17,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = '/' + ((await params).slug || []).join('/');
   const origin = siteOrigin();
   const privatePage = /^\/(customer|admin|giohang|thanhtoan|donhang|yeuthich|timkiem|page)(\/|$)/.test(path);
+  if (isLegalPath(path)) return {
+    ...LEGAL_PAGES[path],
+    ...(origin ? { alternates: { canonical: origin + path } } : { robots: { index: false, follow: false } }),
+  };
   if (privatePage || !origin) return { robots: { index: false, follow: false } };
   if (path.startsWith('/sanpham/')) {
     const product = (await getCatalog()).find(product => path === '/sanpham/' + product.id);

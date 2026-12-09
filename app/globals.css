@@ -680,32 +680,6 @@ main.store-main {
   right: 18px;
 }
 
-.dots {
-  padding: 8px 10px;
-  border-radius: var(--radius-pill);
-  background: rgba(6, 23, 55, 0.3);
-  position: absolute;
-  bottom: 18px;
-  right: clamp(20px, 4vw, 40px);
-  display: flex;
-  gap: 8px;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.dots span {
-  width: 24px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.45);
-  transition: background-color 0.25s ease, width 0.25s ease;
-}
-
-.dots .active {
-  width: 38px;
-  background: #ffffff;
-}
-
 /* ==========================================================================
    Editorial Sections & Carousels
    ========================================================================== */
@@ -882,36 +856,6 @@ main.store-main {
 
 .product-carousel {
   position: relative;
-}
-
-.carousel-arrow {
-  position: absolute;
-  top: 34%;
-  z-index: 3;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid var(--sr-border);
-  color: var(--sr-navy);
-  display: grid;
-  place-items: center;
-  box-shadow: var(--shadow-sm);
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.carousel-arrow:hover {
-  background: var(--sr-navy);
-  color: #ffffff;
-  border-color: var(--sr-navy);
-}
-
-.carousel-arrow.left {
-  left: -14px;
-}
-
-.carousel-arrow.right {
-  right: -14px;
 }
 
 .product {
@@ -3656,10 +3600,6 @@ main.store-main {
     scroll-snap-type: none;
   }
 
-
-  .carousel-arrow {
-    display: none;
-  }
 
   .section {
     margin: 44px 0;

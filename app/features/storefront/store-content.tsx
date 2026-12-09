@@ -10,6 +10,8 @@ import { Editorial } from '../cms/editorial';
 import type { CMS } from '../cms/types';
 import CustomerOrders from '../orders/customer-orders';
 import { HomePage } from './home-page';
+import { isLegalPath } from '../legal/pages';
+import { LegalPage } from '../legal/legal-page';
 import { useStorefront } from './use-storefront';
 
 type Props = { products: Product[]; cms: CMS; state: ReturnType<typeof useStorefront>; cartList: React.JSX.Element; renderCard: (product: Product) => React.JSX.Element };
@@ -70,6 +72,8 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
     new Set(products.filter((item) => item.category === 'Nữ').flatMap((item) => item.colors))
   );
   if (isHome) return (<HomePage banners={banners} products={products} renderCard={renderCard} />);
+
+  if (isLegalPath(path)) return <LegalPage path={path} cms={cms} />;
 
   if (product) return (<ProductDetail
     product={product}

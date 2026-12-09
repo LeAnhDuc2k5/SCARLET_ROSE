@@ -36,7 +36,8 @@ test('three main banners include Christmas and preserve the lower Christmas prom
   await page.goto('/',{waitUntil:'networkidle'});
   await expect(page.locator('.hero-link')).toHaveCount(3);
   await expect(page.locator('.hero button')).toHaveCount(0);
-  await expect(page.locator('.hero .dots span')).toHaveCount(3);
+  await expect(page.locator('.hero .dots')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/Sản phẩm trước|Sản phẩm sau/})).toHaveCount(0);
   await expect(page.locator('.hero img[src="'+christmas+'"]')).toHaveCount(1);
   await expect(page.locator('.promo-wrap img')).toHaveAttribute('src',christmas);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { STORE_CONTACT, policies } from '../features/cms/content';
 import type { CMS } from '../features/cms/types';
 import { BrandLogo } from './brand-logo';
+import { LEGAL_PAGES } from '../features/legal/pages';
 
 export function StoreFooter({ cms, onOpenCommunity }: { cms: CMS; onOpenCommunity?: () => void }) {
   return (
@@ -47,6 +48,7 @@ export function StoreFooter({ cms, onOpenCommunity }: { cms: CMS; onOpenCommunit
               {p.title}
             </Link>
           ))}
+          {Object.entries(LEGAL_PAGES).map(([href, page]) => <Link key={href} href={href}>{page.title}</Link>)}
           <Link href="/customer/login">Tài khoản</Link>
           <Link href="/page/order_find">Tra cứu đơn hàng</Link>
         </div>

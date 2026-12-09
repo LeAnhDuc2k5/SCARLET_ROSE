@@ -1,6 +1,5 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { type Product } from '../catalog/types';
 import { promo } from '../cms/media';
@@ -26,27 +25,7 @@ export function HomePage({ banners, products, renderCard }: Props) {
           </div>
         </div>
         <div className="product-carousel">
-          <button
-            type="button"
-            className="carousel-arrow left"
-            aria-label="Sản phẩm trước"
-            onClick={() =>
-              document.querySelector('.home-products')?.scrollBy({ left: -500, behavior: 'smooth' })
-            }
-          >
-            <ChevronLeft size={18} strokeWidth={1.6} />
-          </button>
-          <button
-            type="button"
-            className="carousel-arrow right"
-            aria-label="Sản phẩm sau"
-            onClick={() =>
-              document.querySelector('.home-products')?.scrollBy({ left: 500, behavior: 'smooth' })
-            }
-          >
-            <ChevronRight size={18} strokeWidth={1.6} />
-          </button>
-          <div className="grid home-products">{products.slice(0, 10).map(renderCard)}</div>
+          <div className="grid home-products" role="region" aria-label="Thời trang nữ" tabIndex={0}>{products.slice(0, 10).map(renderCard)}</div>
         </div>
         <div className="section-footer">
           <Link className="outline" href="/danh-muc/nu">

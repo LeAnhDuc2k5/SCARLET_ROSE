@@ -1,8 +1,10 @@
 import type { Product } from '../catalog/types';
+import { LEGAL_PAGES } from '../legal/pages';
 import { articles, collections } from '../cms/content';
 import type { CMS } from '../cms/types';
 
 const fixedRoutes = new Set([
+  ...Object.keys(LEGAL_PAGES),
   '/', '/giohang', '/thanhtoan/giohang', '/thanhtoan', '/yeuthich', '/timkiem',
   '/customer/login', '/customer/register', '/customer/forgot', '/customer/reset',
   '/customer/account', '/customer/orders', '/page/order_find', '/danh-muc/nu',

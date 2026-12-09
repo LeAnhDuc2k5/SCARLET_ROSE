@@ -126,6 +126,5 @@ export function HeroCarousel({ banners }: { banners: string[] }) {
           alt={url === promo ? 'Khuyến mãi Giáng Sinh SCARLET ROSE' : 'Bộ sưu tập thời trang SCARLET ROSE'} />
       </Link>)}
     </div>
-    <div className="dots" aria-hidden="true">{banners.map((url, item) => <span key={url} className={index === item ? 'active' : ''} />)}</div>
   </section>;
 }
