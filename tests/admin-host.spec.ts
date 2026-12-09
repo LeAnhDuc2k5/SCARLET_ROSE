@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readSessionCookies } from './support/auth-fixture';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Uses an isolated backend, never production auth.');
 const origin = 'http://admin.localhost:3100';
@@ -66,29 +67,28 @@ test('admin login persists on its origin, calls Supabase directly and logs out o
   await login(page, adminId);
   await expect(page).toHaveURL(origin + '/');
   await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
-  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('scarlet-rose-admin-auth')||'null').user.id)).toBe(adminId);
+  expect((await readSessionCookies(page)).user.id).toBe(adminId);
   expect(await page.evaluate(()=>localStorage.getItem('sb-127-auth-token'))).toBeNull();
-  await expect(page.getByRole('link',{name:'Xem cửa hàng',exact:true})).toHaveAttribute('href','http://localhost:3100/');
+  await expect(page.getByRole('link',{name:'Xem cửa hàng',exact:true})).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
   const logout=page.waitForRequest(url=>url.url().includes('/auth/v1/logout'));
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
   expect(new URL((await logout).url()).searchParams.get('scope')).toBe('local');
   await expect(page).toHaveURL(origin + '/login');
-  expect(await page.evaluate(()=>localStorage.getItem('scarlet-rose-admin-auth'))).toBeNull();
+  expect(await readSessionCookies(page)).toBeNull();
   expect(errors).toEqual([]);
 });
 
 test('customer accounts cannot enter the admin dashboard',async({page})=>{
   await login(page,customerId);
-  await expect(page.locator('.admin-login-card [role=alert]')).toHaveText('Tài khoản không có quyền quản trị.');
-  await expect(page.getByRole('button',{name:'Đăng nhập',exact:true})).toBeEnabled();
+  await expect(page).toHaveURL('http://localhost:3100/');
   await expect(page.locator('.admin-shell')).toHaveCount(0);
   await page.goto(origin + '/');
-  await expect(page).toHaveURL(origin + '/login');
+  await expect(page).toHaveURL('http://localhost:3100/');
 });
 
-test('a store session is not copied to the admin origin',async({page})=>{
+test('local development does not share host-only cookies between loopback aliases',async({page})=>{
   const session=sessionFor(adminId);
   await page.goto('http://127.0.0.1:3100/customer/login');
   await page.evaluate(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),session);
@@ -99,12 +99,12 @@ test('a store session is not copied to the admin origin',async({page})=>{
 });
 
 test('Google admin callback returns to the admin origin and checks its role',async({page})=>{
+  await page.route(url=>url.pathname==='/auth/v1/token',route=>route.fulfill({json:sessionFor(adminId)}));
   await page.route(url=>url.pathname==='/auth/v1/authorize',async route=>{
     const url=new URL(route.request().url());
     expect(url.searchParams.get('redirect_to')).toBe(origin+'/login');
     const callback=new URL(url.searchParams.get('redirect_to')!);
-    const session=sessionFor(adminId);
-    callback.hash=new URLSearchParams({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:'3600',token_type:'bearer'}).toString();
+    callback.searchParams.set('code','fixture-admin-code');
     await route.fulfill({status:302,headers:{location:callback.href}});
   });
   await page.goto(origin+'/login');
@@ -116,8 +116,8 @@ test('Google admin callback returns to the admin origin and checks its role',asy
 });
 
 
-test('store logout does not request global signout of other admin sessions',async({page})=>{
-  await page.route(url=>url.pathname==='/auth/v1/token',route=>route.fulfill({json:sessionFor(adminId)}));
+test('customer logout ends the current session without revoking other devices',async({page})=>{
+  await page.route(url=>url.pathname==='/auth/v1/token',route=>route.fulfill({json:sessionFor(customerId)}));
   await page.goto('http://127.0.0.1:3100/customer/login');
   await page.getByLabel('Email',{exact:true}).fill('fixture@example.test');
   await page.getByLabel('Mật khẩu',{exact:true}).fill('fixture-password');

@@ -8,13 +8,18 @@
 - Trên subdomain quản trị, /admin redirect về / và /admin/login redirect về /login. Các trang khách hàng, sản phẩm và sitemap không được phục vụ tại host quản trị.
 - Chỉ tài khoản có user_roles.role = admin được tải dữ liệu quản trị. getUser() xác minh tài khoản; RLS và RPC trong Supabase vẫn là lớp thực thi quyền đọc/ghi dữ liệu.
 - Admin đăng nhập email/mật khẩu hoặc Google ngay tại subdomain. Không có đăng ký tài khoản tại đây. Quên mật khẩu dùng luồng khôi phục của website bán hàng.
-- Nút Trang quản trị trong hồ sơ mở subdomain; Xem cửa hàng và Về cửa hàng mở website bán hàng.
+- Đăng nhập bằng tài khoản Admin tại cửa hàng cũng chuyển thẳng tới https://admin.scarletrose.vn/. Admin không được mở các trang mua sắm khi đang đăng nhập; khách hàng mở Admin sẽ trở về cửa hàng và giữ phiên khách hàng. Dashboard không còn liên kết Xem cửa hàng. Khách chưa đăng nhập vẫn xem cửa hàng bình thường.
+- Ngoại lệ kỹ thuật: các trang nhận callback đăng nhập và đặt lại mật khẩu cần xử lý xác thực trước khi chuyển theo quyền; chúng không mở quyền mua sắm hay quyền quản trị.
 
 ## Phiên đăng nhập, cookie và API
 
-Ứng dụng hiện dùng Supabase JS với localStorage, không dùng cookie đăng nhập. Trình duyệt cô lập localStorage theo origin. Subdomain Admin dùng thêm storage key riêng scarlet-rose-admin-auth; website bán hàng giữ storage key hiện tại. Không đặt Domain=.scarletrose.vn, không sao chép token qua query string và không tạo cookie dùng chung. Vì vậy cần đăng nhập riêng trên Admin. Không cần di chuyển phiên khách hàng cũ.
+Ứng dụng dùng @supabase/ssr với cookie scarlet-rose-auth (có thể chia thành các chunk). Trên scarletrose.vn, www.scarletrose.vn và admin.scarletrose.vn, cookie có Domain=.scarletrose.vn, Path=/, Secure và SameSite=Lax. Đây là một danh tính đăng nhập chung để cả hai host xác minh quyền và chuyển đúng khu vực. Cookie do SDK trình duyệt quản lý nên không đặt HttpOnly. Không đưa token vào URL và không dùng service_role. Trên localhost, cookie chỉ thuộc host hiện tại.
 
-Đăng xuất ở cửa hàng và Admin đều gửi scope=local để kết thúc phiên đó, không chủ động đăng xuất các phiên khách hàng khác. SDK tiếp tục lưu phiên và tự làm mới access token. Việc đổi tab vẫn giữ nguyên logic tránh xác minh lại cùng một danh tính ở dashboard.
+Middleware dùng getUser() xác minh token với Supabase Auth, rồi đọc user_roles của chính người dùng. Không tin user.id hoặc role do nội dung cookie/user_metadata tự khai báo. Admin truy cập cửa hàng bị chuyển sang Admin; khách hàng truy cập Admin bị chuyển về cửa hàng. Lỗi kiểm tra quyền trả 503 thay vì cho qua. Phía trình duyệt cũng kiểm tra quyền sau đăng nhập/đổi tài khoản và trước khi mở giao diện. Các chính sách RLS/RPC hiện có vẫn thực thi quyền dữ liệu; bản sửa này không thay đổi schema, trigger hoặc chính sách đặt hàng trong database.
+
+Phiên localStorage cũ được chuyển một lần bằng setSession của SDK sau khi xác minh token; khi đã có cookie hợp lệ thì dùng phiên cookie và xóa dữ liệu phiên cũ. Cách này giữ người dùng đang đăng nhập mà không sao chép token qua query string. OAuth chuyển sang PKCE: callback mang code, SDK trao đổi code bằng verifier rồi lưu cookie.
+
+Đăng xuất dùng scope=local; do hai host production dùng chung cookie, đăng xuất kết thúc phiên trình duyệt dùng cho cả hai khu vực. Không chủ động thu hồi mọi phiên trên thiết bị khác. SDK tự làm mới access token; middleware chuyển tiếp các cookie được làm mới kể cả trên phản hồi redirect. Việc chuyển tab và thông báo lặp lại cùng một danh tính vẫn giữ bản nháp ở dashboard.
 
 Toàn bộ API hiện là Supabase Auth, REST/RPC và Storage từ NEXT_PUBLIC_SUPABASE_URL, dùng publishable key và bearer token của người dùng. Không có Next.js /api/admin cần đổi prefix. Subdomain tiếp tục gọi đúng URL tuyệt đối này; không dùng URL tương đối /admin/api, không mở CORS tùy tiện và không đưa service_role ra trình duyệt. Không thay đổi chính sách RLS để cho phép host mới.
 
@@ -24,9 +29,9 @@ Không cache HTML/RSC quản trị; middleware đặt Cache-Control: private, no
 
 Chạy npm run dev hoặc bản npm run build rồi npm run start:
 
-- http://admin.localhost:3000/ và http://admin.localhost:3000/login: mô phỏng subdomain và dùng phiên Admin riêng. Chrome hỗ trợ localhost subdomains trỏ về loopback.
+- http://admin.localhost:3000/ và http://admin.localhost:3000/login: mô phỏng subdomain; cookie local chỉ thuộc admin.localhost. Chrome hỗ trợ localhost subdomains trỏ về loopback.
 - http://localhost:3000/admin và /admin/login: đường dẫn dự phòng chỉ trên loopback. Đường dẫn này không mở trên tên miền chính hoặc IP công khai.
-- Link Xem cửa hàng từ admin.localhost trỏ về http://localhost:3000/.
+- Dùng http://localhost:3000/admin để kiểm tra chuyển khu vực trên cùng host local. Cookie localhost và admin.localhost không dùng chung như tên miền production.
 
 ## Triển khai VPS / Nginx
 
@@ -85,13 +90,13 @@ Google vẫn callback về https://dosswdqklskohiyfxiuu.supabase.co/auth/v1/call
 
 Đây là các thao tác hạ tầng/dashboard cần xác minh khi triển khai; kiểm thử fixture không chứng minh DNS, SSL hoặc Google production đã được cấu hình.
 
-Tài liệu: [Next.js 15 middleware](https://nextjs.org/docs/15/app/api-reference/file-conventions/middleware), [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [Supabase sessions](https://supabase.com/docs/guides/auth/sessions).
+Tài liệu: [Next.js 15 middleware](https://nextjs.org/docs/15/app/api-reference/file-conventions/middleware), [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [Supabase sessions](https://supabase.com/docs/guides/auth/sessions), [Supabase SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client).
 
 ## Kiểm tra sau triển khai
 
 1. scarletrose.vn/ và trang sản phẩm vẫn chạy; scarletrose.vn/admin, /admin/login và www.scarletrose.vn/admin trả 404.
 2. admin.scarletrose.vn/ chưa đăng nhập chuyển /login, không hiện cửa hàng. /admin trên Admin chuyển về /.
-3. Đăng nhập admin bằng email và Google; URL cuối là /, reload giữ dashboard. Tài khoản khách bị từ chối; không thấy dữ liệu quản trị.
-4. Đăng nhập cửa hàng không tự mở phiên Admin. Đăng xuất Admin không xóa phiên cửa hàng khác. Kiểm tra đổi tab khi đang sửa sản phẩm.
+3. Đăng nhập admin bằng email và Google từ cả trang cửa hàng lẫn Admin; URL cuối là https://admin.scarletrose.vn/, reload giữ dashboard. Mở lại trang chủ/sản phẩm/giỏ hàng/thanh toán trên cửa hàng vẫn bị chuyển về Admin.
+4. Đăng nhập khách hàng rồi mở Admin / hoặc /login: trở về cửa hàng, không thấy dữ liệu quản trị. Kiểm tra đăng xuất, đổi tài khoản và đổi tab khi đang sửa sản phẩm. Xác minh phiên localStorage cũ được chuyển sang cookie một lần.
 5. Kiểm tra Network: Auth/REST/RPC/Storage đi tới Supabase đúng project, không lỗi 404/CORS; thử lưu sản phẩm/tồn kho bằng dữ liệu kiểm thử được chủ cửa hàng cho phép.
 6. Xác nhận no-store/noindex, robots.txt Disallow: /, SSL hợp lệ và không cache nội dung Admin ở CDN.

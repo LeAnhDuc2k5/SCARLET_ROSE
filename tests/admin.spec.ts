@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { sessionFor, setSessionCookies } from './support/auth-fixture';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Only runs against the isolated local fixture.');
 const adminId = '00000000-0000-4000-8000-000000000099';
@@ -58,6 +59,9 @@ test('create product with named colors, sale percentage, ordered images and vide
   expect(body).toMatchObject({ p_id: null, p_sizes: ['S', 'M'], p_product: { name: 'Áo lụa mới', price: 500000, sale_price: 350000, images: ['https://example.test/back.jpg', 'https://example.test/front.jpg'], colors: ['#221f20'], color_names: { '#221f20': 'Đen tuyền' }, video_urls: ['https://example.test/walk.webm'], active: true } });
   const response = await request.get('http://127.0.0.1:3101/rest/v1/products');
   const product = (await response.json()).find((product: { name: string }) => product.name === 'Áo lụa mới');
+  // Product presentation is checked as a guest; administrators stay in their own portal.
+  await page.context().clearCookies();
+  await page.addInitScript(() => localStorage.removeItem('sb-127-auth-token'));
   await page.goto(`/sanpham/${product.id}`);
   await expect(page.getByText('Màu sắc: Đen tuyền', { exact: true })).toBeVisible();
   const mobileGallery = (page.viewportSize()?.width || 1440) <= 900;
@@ -137,28 +141,15 @@ test('upload JPEG over 15 MB is optimized; video upload and file errors stay rev
   await expect(page.getByText('Có thay đổi chưa lưu')).toBeVisible();
 });
 async function announceSession(page: Page, event: string, userId?: string) {
-  await page.evaluate(async ({ event, userId }) => {
-    const storageKey = 'sb-127-auth-token';
-    let session = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (event === 'SIGNED_OUT') {
-      session = null;
-      localStorage.removeItem(storageKey);
-    } else if (userId) {
-      session.user.id = userId;
-      const parts = session.access_token.split('.');
-      const payload = JSON.parse(atob(parts[1]));
-      payload.sub = userId;
-      parts[1] = btoa(JSON.stringify(payload));
-      session.access_token = parts.join('.');
-      localStorage.setItem(storageKey, JSON.stringify(session));
-    }
-    // Exercise the real Supabase cross-tab subscription without exposing a
-    // production-only testing hook or sending requests to the live project.
-    const channel = new BroadcastChannel(storageKey);
-    channel.postMessage({ event, session });
+  const session = event === 'SIGNED_OUT' ? null : sessionFor(userId || adminId);
+  if (session) await setSessionCookies(page.context(), session.user.id, new URL(page.url()).origin);
+  else await page.context().clearCookies();
+  await page.evaluate(async message => {
+    const channel = new BroadcastChannel('scarlet-rose-auth');
+    channel.postMessage(message);
     await new Promise(resolve => setTimeout(resolve, 100));
     channel.close();
-  }, { event, userId });
+  }, { event, session });
 }
 
 test('refocusing admin and repeated session events preserve the unsaved editor', async ({ page, context, request }) => {
@@ -193,7 +184,7 @@ test('admin signed out in another tab immediately loses access', async ({ page }
 
 test('switching accounts rechecks access and blocks a customer', async ({ page, request }) => {
   await announceSession(page, 'SIGNED_IN', '00000000-0000-4000-8000-000000000001');
-  await expect(page.getByText('Tài khoản không có quyền quản trị.', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL('http://127.0.0.1:3100/');
   await expect(page.locator('.admin-shell')).toHaveCount(0);
   const entries = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string; uid?: string }[];
   expect(entries.filter(entry => entry.uid?.endsWith('0001') && ['/rest/v1/products', '/rest/v1/product_variants'].includes(entry.path))).toEqual([]);

@@ -4,7 +4,7 @@ import './admin.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { BrandLogo } from '../../components/brand-logo';
-import { supabase } from '../../lib/auth';
+import { supabase, onReadyAuthStateChange } from '../../lib/auth';
 import { adminEntryUrl, adminLoginPath, storefrontUrl } from '../../lib/admin-routing';
 import { getUserRole, googleSignInUrl } from '../account/service';
 import { googleCallbackError } from '../account/oauth';
@@ -29,7 +29,7 @@ export default function AdminLogin() {
       setMessage(callbackError.message);
       window.history.replaceState(window.history.state, '', callbackError.path);
     }
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = onReadyAuthStateChange((_event, session) => {
       const ticket = ++generation;
       clearTimeout(timer);
       if (!session) { setReady(true); return; }
@@ -44,8 +44,7 @@ export default function AdminLogin() {
           if (!current()) return;
           if (result.error) throw new Error('Không thể kiểm tra quyền quản trị. Vui lòng thử lại.');
           if (result.data?.role !== 'admin') {
-            await supabase.auth.signOut({ scope: 'local' });
-            if (alive) setMessage('Tài khoản không có quyền quản trị.');
+            window.location.replace(storefrontUrl(window.location.origin));
             return;
           }
           router.replace(new URL(adminEntryUrl(window.location.origin)).pathname);

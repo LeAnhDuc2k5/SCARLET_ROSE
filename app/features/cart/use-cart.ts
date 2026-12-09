@@ -2,7 +2,7 @@
 
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '../../lib/auth';
+import { onReadyAuthStateChange } from '../../lib/auth';
 import { type Product } from '../catalog/types';
 import { cartCount, cartSubtotal } from './cart-utils';
 import { loadCustomerState, saveCustomerState } from './service';
@@ -39,7 +39,7 @@ export function useCart(products: Product[]) {
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = onReadyAuthStateChange((_event, next) => {
       setSession(next);
       setAuthReady(true);
     });

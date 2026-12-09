@@ -59,3 +59,22 @@ export function adminHostRoute(host: string, pathname: string): HostRoute {
   if (path.startsWith('/_next/') || path.startsWith('/brand/') || path === '/favicon.ico') return { action: 'next' };
   return { action: 'block' };
 }
+
+
+export function isStoreHostname(hostname: string): boolean {
+  return ['scarletrose.vn', 'www.scarletrose.vn'].includes(hostname) || isLocalHostname(hostname);
+}
+export function isAdminPortal(hostname: string, path: string): boolean {
+  return isAdminHostname(hostname) || (isLocalHostname(hostname) && (path === '/admin' || path.startsWith('/admin/')));
+}
+export function portalRoleRedirect(host: string, path: string, role: 'admin' | 'customer'): string | null {
+  const hostname = hostnameOf(host);
+  const origin = (isLocalHostname(hostname) || hostname === 'admin.localhost' ? 'http://' : 'https://') + host;
+  if (isAdminPortal(hostname, path)) {
+    if (role === 'customer') return storefrontUrl(origin);
+    if (path === '/login' || path === '/admin/login') return adminEntryUrl(origin);
+  } else if (isStoreHostname(hostname) && role === 'admin' && path !== '/customer/reset') {
+    return adminEntryUrl(origin);
+  }
+  return null;
+}

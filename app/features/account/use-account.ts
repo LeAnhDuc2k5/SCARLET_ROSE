@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getAddresses, getProfile, getUserRole, googleSignInUrl, loginAccount, registerAccount, requestPasswordReset, updatePassword } from './service';
+import { adminEntryUrl } from '../../lib/admin-routing';
+import { verifiedAccountRole } from './service';
 import { googleCallbackError } from './oauth';
 import type { Address } from './types';
 
@@ -34,8 +36,12 @@ export function useAccount(path: string, session: Session | null) {
     setAddresses([]);
     setRole('customer');
     if (uid && path === '/customer/login') {
-      router.replace('/');
-      return;
+      void verifiedAccountRole(uid).then(role => {
+        if (!live) return;
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+        window.location.replace(role === 'admin' ? adminEntryUrl(window.location.origin) : '/');
+      }).catch(error => { if (live) setMessage(error.message); });
+      return () => { live = false; };
     }
     if (uid) {
       Promise.all([
@@ -126,7 +132,7 @@ export function useAccount(path: string, session: Session | null) {
       const { data, error } = await loginAccount({ email, password });
       check(error);
       if (!data.user) throw new Error('Không xác định được tài khoản.');
-      router.replace('/');
+      // The session effect verifies the role before choosing the portal.
     });
   }
   return {

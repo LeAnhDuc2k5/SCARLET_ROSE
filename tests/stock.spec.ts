@@ -1,3 +1,4 @@
+import { setSessionCookies } from './support/auth-fixture';
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Uses only the isolated local stock fixture.');
@@ -10,14 +11,7 @@ test.beforeEach(async ({ page, request }) => {
 const firstColor = '#332e2c';
 const customerId = '00000000-0000-4000-8000-000000000001';
 const adminId = '00000000-0000-4000-8000-000000000099';
-function sessionFor(id: string) {
-  const expires = Math.floor(Date.now() / 1000) + 3600;
-  const token = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify({sub:id,exp:expires,aud:'authenticated',role:'authenticated'})).toString('base64url')}.fixture`;
-  return {access_token:token,refresh_token:'fixture-refresh-token',token_type:'bearer',expires_at:expires,expires_in:3600,user:{id,email:'fixture@example.test',user_metadata:{}}};
-}
-async function signIn(page: Page, id: string) {
-  await page.addInitScript(session => localStorage.setItem('sb-127-auth-token',JSON.stringify(session)), sessionFor(id));
-}
+async function signIn(page: Page, id: string) { await setSessionCookies(page.context(), id); }
 async function setStock(request: APIRequestContext, size: string, stock: number, color=firstColor) {
   const variants = await (await request.get('http://127.0.0.1:3101/rest/v1/product_variants')).json();
   const variant = variants.find((v: {product_id:number;size:string;color:string})=>v.product_id===1&&v.size===size&&v.color===color);

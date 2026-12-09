@@ -22,22 +22,29 @@ async function submitLogin(page: Page) {
 }
 
 for (const [role, id] of [['customer', customerId], ['admin', adminId]]) {
-  test(`${role} login opens the homepage and retains account access`, async ({ page }) => {
+  test(`${role} login opens its permitted portal and retains access`, async ({ page }) => {
     await page.route(url => url.pathname === '/auth/v1/token', route => route.fulfill({ json: sessionFor(id) }));
     await submitLogin(page);
-    await expect(page).toHaveURL('http://127.0.0.1:3100/');
-    await expect(page.getByRole('heading', { name: 'NEW ARRIVAL' })).toBeVisible();
-    await page.reload();
-    await expect(page).toHaveURL('http://127.0.0.1:3100/');
-    await page.goto('/customer/account');
-    await expect(page.getByRole('heading', { name: 'TÀI KHOẢN CỦA TÔI' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Trang quản trị', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
+    if (role === 'admin') {
+      await expect(page).toHaveURL('http://127.0.0.1:3100/admin');
+      await expect(page.getByRole('heading', {name:'Tổng quan',exact:true})).toBeVisible();
+      await page.goto('/sanpham/1');
+      await expect(page).toHaveURL('http://127.0.0.1:3100/admin');
+    } else {
+      await expect(page).toHaveURL('http://127.0.0.1:3100/');
+      await expect(page.getByRole('heading', { name: 'NEW ARRIVAL' })).toBeVisible();
+      await page.reload();
+      await expect(page).toHaveURL('http://127.0.0.1:3100/');
+      await page.goto('/customer/account');
+      await expect(page.getByRole('heading', { name: 'TÀI KHOẢN CỦA TÔI' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Trang quản trị', exact: true })).toHaveCount(0);
+    }
   });
 }
 
 test('an existing session leaves the login page even when profile loading fails', async ({ page }) => {
   await page.addInitScript(session => localStorage.setItem('sb-127-auth-token', JSON.stringify(session)), sessionFor(customerId));
-  await page.route(url => ['/rest/v1/profiles', '/rest/v1/addresses', '/rest/v1/user_roles'].includes(url.pathname),
+  await page.route(url => ['/rest/v1/profiles', '/rest/v1/addresses'].includes(url.pathname),
     route => route.fulfill({ status: 500, json: { message: 'Fixture profile unavailable' } }));
   await page.goto('/customer/login');
   await expect(page).toHaveURL('http://127.0.0.1:3100/');

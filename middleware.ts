@@ -1,31 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ADMIN_ORIGIN, adminHostRoute, hostnameOf, isAdminHostname } from './app/lib/admin-routing';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { ADMIN_ORIGIN, adminHostRoute, hostnameOf, isAdminHostname, isStoreHostname, portalRoleRedirect } from './app/lib/admin-routing';
+import { authCookieOptions, hasAuthCookies } from './app/lib/auth-cookies';
 
-export function middleware(request: NextRequest) {
-  // Use Host, not an untrusted X-Forwarded-Host. The reverse proxy must preserve Host.
+export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || '';
+  const hostname = hostnameOf(host);
   const route = adminHostRoute(host, request.nextUrl.pathname);
-  let response: NextResponse;
-  if (route.action === 'block') {
-    response = new NextResponse('Không tìm thấy trang.', { status: 404 });
-  } else if (route.action === 'robots') {
-    response = new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-  } else if (route.action === 'rewrite' || route.action === 'redirect') {
-    const target = route.action === 'rewrite'
-      ? request.nextUrl.clone()
-      : new URL(route.path, hostnameOf(host) === 'admin.scarletrose.vn'
-        ? ADMIN_ORIGIN : request.nextUrl.protocol + '//' + host);
-    target.pathname = route.path;
-    target.search = request.nextUrl.search;
-    response = route.action === 'rewrite' ? NextResponse.rewrite(target) : NextResponse.redirect(target, 307);
-  } else {
-    response = NextResponse.next();
+  const changed: { name: string; value: string; options: CookieOptions }[] = [];
+  let response: NextResponse | undefined;
+  const protectedRequest = hasAuthCookies(request.cookies.getAll());
+  const asset = /\.(?:webp|png|jpe?g|gif|svg|ico|avif|woff2?|ttf|otf|css|js|map)$/i.test(request.nextUrl.pathname)
+    || request.nextUrl.pathname.startsWith('/_next/');
+  const authEntry = ['/customer/login', '/login', '/admin/login'].includes(request.nextUrl.pathname)
+    || (request.nextUrl.pathname === '/' && request.nextUrl.searchParams.has('code'));
+  if (!authEntry && route.action !== 'block' && route.action !== 'robots' && !asset && protectedRequest
+    && (isStoreHostname(hostname) || isAdminHostname(hostname))) {
+    const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      cookieOptions: authCookieOptions(hostname),
+      global: { fetch: (url, options) => fetch(url, { ...options, cache: 'no-store', signal: AbortSignal.timeout(10000) }) },
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: cookies => { cookies.forEach(cookie => { request.cookies.set(cookie.name, cookie.value); changed.push(cookie); }); },
+      },
+    });
+    try {
+      // getUser verifies the token with Auth; neither cookie user fields nor user_metadata authorize a portal.
+      const { data, error } = await client.auth.getUser();
+      if (error && error.name !== 'AuthSessionMissingError' && ![400, 401, 403].includes(error.status || 0)) throw error;
+      if (data.user) {
+        const result = await client.from('user_roles').select('role').eq('user_id', data.user.id).maybeSingle();
+        if (result.error) throw result.error;
+        const target = portalRoleRedirect(host, request.nextUrl.pathname, result.data?.role === 'admin' ? 'admin' : 'customer');
+        if (target) response = NextResponse.redirect(target, 307);
+      }
+    } catch {
+      response = new NextResponse('Không thể kiểm tra quyền truy cập. Vui lòng thử lại.', { status: 503 });
+    }
   }
-  if (route.action === 'block' || isAdminHostname(hostnameOf(host)) || request.nextUrl.pathname.toLowerCase().startsWith('/admin')) {
+  if (!response) {
+    if (route.action === 'block') response = new NextResponse('Không tìm thấy trang.', { status: 404 });
+    else if (route.action === 'robots') response = new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    else if (route.action === 'rewrite' || route.action === 'redirect') {
+      const target = route.action === 'rewrite' ? request.nextUrl.clone()
+        : new URL(route.path, hostname === 'admin.scarletrose.vn' ? ADMIN_ORIGIN : request.nextUrl.protocol + '//' + host);
+      target.pathname = route.path; target.search = request.nextUrl.search;
+      response = route.action === 'rewrite' ? NextResponse.rewrite(target, { request: { headers: request.headers } }) : NextResponse.redirect(target, 307);
+    } else response = NextResponse.next({ request: { headers: request.headers } });
+  }
+  changed.forEach(cookie => response!.cookies.set(cookie.name, cookie.value, cookie.options));
+  if (protectedRequest || route.action === 'block' || isAdminHostname(hostname) || request.nextUrl.pathname.toLowerCase().startsWith('/admin')) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
-    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
+  if (route.action === 'block' || isAdminHostname(hostname) || request.nextUrl.pathname.toLowerCase().startsWith('/admin')) response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   return response;
 }
-
 export const config = { matcher: ['/((?!_next/static|_next/image).*)'] };

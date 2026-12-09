@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { sessionFor, setSessionCookies } from './support/auth-fixture';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Uses only the isolated local fixture backend.');
 test.beforeEach(async ({ request }) => { await request.get('http://127.0.0.1:3101/__reset'); });
@@ -7,21 +8,7 @@ const customerId = '00000000-0000-4000-8000-000000000001';
 const secondCustomerId = '00000000-0000-4000-8000-000000000002';
 const adminId = '00000000-0000-4000-8000-000000000099';
 
-function sessionFor(id: string) {
-  const expires = Math.floor(Date.now() / 1000) + 3600;
-  const payload = { sub: id, exp: expires, aud: 'authenticated', role: 'authenticated' };
-  const accessToken = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.fixture`;
-  return { access_token: accessToken, refresh_token: 'fixture-refresh-token', token_type: 'bearer', expires_at: expires, expires_in: 3600,
-    user: { id, email: 'fixture@example.test', user_metadata: {} } };
-}
-
-async function signIn(page: Page, id = customerId) {
-  // Multiple init scripts have no guaranteed execution order. Preserve a session
-  // explicitly switched by the test instead of restoring the first account on reload.
-  await page.addInitScript(session => {
-    if (!localStorage.getItem('sb-127-auth-token')) localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
-  }, sessionFor(id));
-}
+async function signIn(page: Page, id = customerId) { await setSessionCookies(page.context(), id); }
 
 test('signed-in carts stay separate from guest storage and another account', async ({ page }) => {
   const guestCart = [{ id: 2, size: 'S', color: '#332e2c', qty: 3 }];
@@ -30,7 +17,7 @@ test('signed-in carts stay separate from guest storage and another account', asy
   await page.goto('/giohang');
   await expect(page.getByText('Size: M')).toBeVisible();
   await expect(page.getByText('Size: S')).toHaveCount(0);
-  await page.evaluate(session => localStorage.setItem('sb-127-auth-token', JSON.stringify(session)), sessionFor(secondCustomerId));
+
   // Override the startup session on the following navigation as well.
   await signIn(page, secondCustomerId);
   await page.reload();
@@ -51,7 +38,7 @@ test('customer role cannot enter admin or load its product and stock queries', a
   const uniqueCustomer = '00000000-0000-4000-8000-000000000003';
   await signIn(page, uniqueCustomer);
   await page.goto('/admin');
-  await expect(page.getByText('Tài khoản không có quyền quản trị.', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL('http://127.0.0.1:3100/');
   const entries: { uid?: string; path: string }[] = await (await request.get('http://127.0.0.1:3101/__requests')).json();
   expect(entries.filter(entry => entry.uid === uniqueCustomer && ['/rest/v1/products', '/rest/v1/product_variants'].includes(entry.path))).toEqual([]);
 });

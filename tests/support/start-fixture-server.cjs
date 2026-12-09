@@ -44,6 +44,7 @@ const categories = [
   ['quan', 'Quần'], ['chan-vay', 'Chân váy'], ['dam', 'Đầm'],
 ].map(([slug, name]) => ({ slug, name, active: true }));
 const requests = [];
+let roleFailure = false;
 const states = new Map();
 const orderId = '10000000-0000-4000-8000-000000000001';
 
@@ -62,14 +63,25 @@ const api = http.createServer(async (request, response) => {
   if (request.method === 'OPTIONS') { response.writeHead(204); response.end(); return; }
   response.setHeader('Content-Type', 'application/json');
   const send = (data, status = 200) => { response.writeHead(status); response.end(JSON.stringify(data)); };
+  if (url.pathname === '/__role_failure') { roleFailure=true; send({}); return; }
   if (url.pathname === '/__requests') { send(requests); return; }
-  if (url.pathname === '/__reset') { states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
+  if (url.pathname === '/__reset') { roleFailure=false; states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const rawBody = Buffer.concat(chunks);
   const body = chunks.length && request.headers['content-type']?.includes('application/json') ? JSON.parse(rawBody.toString()) : null;
   const uid = userId(request);
   requests.push({ method: request.method, path: url.pathname, query: url.search, body, uid });
+  if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
+    const identities = { 'fixture-refresh-admin': '00000000-0000-4000-8000-000000000099', 'fixture-refresh-customer': '00000000-0000-4000-8000-000000000001' };
+    const id = identities[body?.refresh_token];
+    if (!id) { send({ message: 'Invalid fixture refresh token' }, 400); return; }
+    const exp = Math.floor(Date.now()/1000)+3600;
+    const access_token = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')+'.'+Buffer.from(JSON.stringify({ sub:id, exp, aud:'authenticated', role:'authenticated' })).toString('base64url')+'.fixture';
+    send({ access_token, refresh_token:body.refresh_token, token_type:'bearer', expires_in:3600, expires_at:exp, user:{ id,email:'fixture@example.test',user_metadata:{} } });
+    return;
+  }
+
   if (url.pathname.startsWith('/storage/v1/object/public/store-media/')) {
     const file = mediaFiles.get(url.pathname.replace('/storage/v1/object/public/', ''));
     if (!file) { send({}, 404); return; }
@@ -142,6 +154,7 @@ const api = http.createServer(async (request, response) => {
   if (table === 'store_settings') {
     single([{ id: 1, brand: 'SCARLET ROSE', logo_url: '', hotline: '', about: '', shipping_fee: 0, free_shipping_min: 0 }]); return;
   }
+  if (table === 'user_roles' && roleFailure) { send({message:'Fixture role service unavailable'},503); return; }
   if (table === 'user_roles') { single([{ role: uid?.endsWith('0099') ? 'admin' : 'customer' }]); return; }
   if (table === 'profiles') { single([{ user_id: uid, full_name: 'Fixture Customer', phone: '0900000000' }]); return; }
   if (table === 'customer_state') {

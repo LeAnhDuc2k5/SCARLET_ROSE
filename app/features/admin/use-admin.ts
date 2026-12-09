@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { supabase } from '../../lib/auth';
+import { supabase, onReadyAuthStateChange } from '../../lib/auth';
+import { storefrontUrl } from '../../lib/admin-routing';
 import { getUserRole } from '../account/service';
 import type { AdminProduct, Variant } from '../catalog/types';
 import { listCategories } from '../cms/admin-service';
@@ -91,11 +92,13 @@ export function useAdmin() {
         return;
       }
       if (role?.role !== 'admin') {
+        window.location.replace(storefrontUrl(window.location.origin));
         setAccess('denied');
         return;
       }
 
       try {
+        if (window.location.href.endsWith('#')) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
         await load(isCurrent);
         if (isCurrent()) setAccess('allowed');
       } catch (e) {
@@ -108,7 +111,7 @@ export function useAdmin() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = onReadyAuthStateChange((_event, session) => {
       if (!alive) return;
       const userId = session?.user.id ?? null;
       // Refocusing a tab and refreshing a token can announce the same session.

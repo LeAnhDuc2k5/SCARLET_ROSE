@@ -1,26 +1,24 @@
 import { expect, test } from '@playwright/test';
+import { sessionFor, readSessionCookies } from './support/auth-fixture';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Uses only local OAuth redirects; never contacts Google or the live project.');
 test.beforeEach(async ({ request }) => { await request.get('http://127.0.0.1:3101/__reset'); });
 
-function callbackSession(userId: string) {
-  const payload = {sub:userId,exp:Math.floor(Date.now()/1000)+3600,aud:'authenticated',role:'authenticated'};
-  const token = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.fixture`;
-  return new URLSearchParams({ access_token:token,refresh_token:'fixture-refresh-token',expires_in:'3600',token_type:'bearer' });
-}
 
 for (const [pagePath, button, userId] of [
   ['/customer/login', 'Đăng nhập bằng Google', '00000000-0000-4000-8000-000000000001'],
   ['/customer/register', 'Đăng ký bằng Google', '00000000-0000-4000-8000-000000000003'],
 ]) {
   test(`${button} returns to the homepage with a persistent customer session`, async ({ page }, info) => {
+    await page.route(url => url.pathname === '/auth/v1/token', route => route.fulfill({json:sessionFor(userId)}));
     await page.route(url => url.pathname === '/auth/v1/authorize', async route => {
       const url = new URL(route.request().url());
       expect(url.searchParams.get('provider')).toBe('google');
       expect(url.searchParams.get('prompt')).toBe('select_account');
       expect(url.searchParams.get('redirect_to')).toBe('http://127.0.0.1:3100/customer/login');
       const callback = new URL(url.searchParams.get('redirect_to')!);
-      callback.hash = callbackSession(userId).toString();
+      callback.searchParams.set('code','fixture-google-code');
+      expect(url.searchParams.get('code_challenge')).toBeTruthy();
       await route.fulfill({status:302,headers:{location:callback.href}});
     });
     await page.goto(pagePath);
@@ -32,12 +30,12 @@ for (const [pagePath, button, userId] of [
     await google.click();
     await expect(page).toHaveURL('http://127.0.0.1:3100/');
     await expect(page.getByRole('heading',{name:'NEW ARRIVAL'})).toBeVisible();
-    const session = await page.evaluate(()=>JSON.parse(localStorage.getItem('sb-127-auth-token')||'null'));
+    const session = await readSessionCookies(page);
     expect(session.user.id).toBe(userId);
     await page.reload();
     await expect(page.getByRole('banner').getByRole('link',{name:'Tài khoản',exact:true})).toHaveAttribute('href','/customer/account');
     await page.goto('/admin');
-    await expect(page.getByText('Tài khoản không có quyền quản trị.',{exact:true})).toBeVisible();
+    await expect(page).toHaveURL('http://127.0.0.1:3100/');
   });
 }
 

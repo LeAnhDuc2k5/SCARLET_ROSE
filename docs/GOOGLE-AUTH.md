@@ -1,6 +1,6 @@
 # Google sign-in for SCARLET ROSE
 
-The login and registration pages use Supabase Google OAuth. The same Google flow signs in an existing member or creates a new Supabase Auth user. Successful sign-in returns to the homepage. Role checks remain in the database; a Google identity does not grant admin access.
+The login and registration pages use Supabase Google OAuth. The same Google flow signs in an existing member or creates a new Supabase Auth user. Successful sign-in returns customers to the storefront and administrators to the admin subdomain after a verified database role check. OAuth uses PKCE and SDK-managed session cookies. Role checks remain in the database; a Google identity does not grant admin access.
 
 ## Current local configuration (2026-12-08)
 
@@ -50,4 +50,4 @@ Button assets come from Google's official [branding guidance](https://developers
 
 ## Admin subdomain
 
-Admin có luồng đăng nhập riêng tại https://admin.scarletrose.vn/login. Thêm URL này vào Supabase Redirect URLs cùng các URL khách hàng hiện tại; callback tại Google vẫn là Supabase /auth/v1/callback. Phiên Admin được tách theo origin và chỉ user_roles.role = admin được phép truy cập. Xem [Admin subdomain](ADMIN-SUBDOMAIN.md) cho cấu hình đầy đủ và URL local. Chưa xác nhận allowlist production đã được cập nhật qua dashboard.
+Admin có luồng đăng nhập riêng tại https://admin.scarletrose.vn/login. Thêm URL này vào Supabase Redirect URLs cùng các URL khách hàng hiện tại; callback tại Google vẫn là Supabase /auth/v1/callback. Hai host production dùng chung cookie danh tính để xác minh và chuyển đúng khu vực; chỉ user_roles.role = admin được vào Admin. Admin đang đăng nhập không được mở giao diện mua sắm; khách hàng mở Admin được đưa về cửa hàng. Xem [Admin subdomain](ADMIN-SUBDOMAIN.md) cho cấu hình đầy đủ và URL local. Chưa xác nhận allowlist production đã được cập nhật qua dashboard.

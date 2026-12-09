@@ -5,7 +5,7 @@ import './admin.css';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Boxes, CircleHelp, ExternalLink, LayoutDashboard, LogOut, Package, Plus, RefreshCw, Settings2, ShoppingBag, Users, History, Image } from 'lucide-react';
+import { Boxes, CircleHelp, LayoutDashboard, LogOut, Package, Plus, RefreshCw, Settings2, ShoppingBag, Users, History, Image } from 'lucide-react';
 import { BrandLogo } from '../../components/brand-logo';
 import { supabase } from '../../lib/auth';
 import { adminLoginPath, isAdminHostname, storefrontUrl } from '../../lib/admin-routing';
@@ -54,7 +54,7 @@ export default function Admin() {
     <aside className="admin-sidebar"><div className="admin-sidebar-head"><BrandLogo variant="light" /><small>KHÔNG GIAN QUẢN TRỊ</small></div><span className="admin-nav-label">CỬA HÀNG CỦA BẠN</span>
       <nav aria-label="Điều hướng quản trị">{navigation.map(({ key, label, icon: Icon }) => <button key={key} disabled={busy} className={tab === key || (key === 'products' && tab === 'edit') ? 'active' : ''} aria-current={tab === key ? 'page' : undefined} onClick={() => navigate(key)}><Icon size={18} strokeWidth={1.7} />{label}{key === 'orders' && orders.some(order => order.status === 'pending') && <span className="nav-count" aria-hidden="true">{orders.filter(order => order.status === 'pending').length}</span>}</button>)}</nav>
       <div className="admin-sidebar-note"><CircleHelp size={19} /><p>Chăm chút từng sản phẩm.<small>Ảnh đẹp, màu rõ, thông tin đầy đủ.</small></p></div>
-      <div className="admin-sidebar-foot"><Link className="admin-sidebar-link" href={storeUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Xem cửa hàng</Link><button disabled={busy} onClick={() => { if (tab !== 'edit' || window.confirm('Đăng xuất? Các thay đổi chưa lưu sẽ mất.')) void supabase.auth.signOut({ scope: 'local' }); }}><LogOut size={16} /> Đăng xuất</button></div>
+      <div className="admin-sidebar-foot"><button disabled={busy} onClick={() => { if (tab !== 'edit' || window.confirm('Đăng xuất? Các thay đổi chưa lưu sẽ mất.')) void supabase.auth.signOut({ scope: 'local' }); }}><LogOut size={16} /> Đăng xuất</button></div>
     </aside>
     <section className="admin-content"><header className="admin-topbar"><div><span className="admin-breadcrumb">SCARLET ROSE <span>/</span> QUẢN TRỊ</span><h1>{titles[tab]}</h1><p>{tab === 'edit' ? 'Hoàn thiện thông tin, hình ảnh và màu sắc trước khi mở bán.' : navigation.find(item => item.key === tab)?.description}</p></div><div className="admin-toolbar"><button disabled={busy || tab === 'edit'} onClick={() => void run(async () => {})}><RefreshCw size={15} className={busy ? 'spin' : ''} /> Làm mới</button>{tab === 'dashboard' && <button className="admin-primary" onClick={() => openEditor(null)}><Plus size={16} /> Thêm sản phẩm</button>}</div></header>
       {message && <p role="status" className="admin-message">{message}</p>}

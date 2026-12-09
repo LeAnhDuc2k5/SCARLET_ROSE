@@ -225,21 +225,21 @@ test('admin origin serves only the dashboard, its own login, assets and a privat
   assert.equal(storefrontUrl('http://admin.localhost:3000'), 'http://localhost:3000/');
 });
 
-test('middleware blocks forged forwarded-host and marks admin responses non-cacheable', () => {
+test('middleware blocks forged forwarded-host and marks admin responses non-cacheable', async () => {
   const { middleware } = require('../../middleware.ts');
   const { NextRequest } = require('next/server');
-  const main = middleware(new NextRequest('https://scarletrose.vn/admin?test=1', { headers: {
+  const main = await middleware(new NextRequest('https://scarletrose.vn/admin?test=1', { headers: {
     host: 'scarletrose.vn', 'x-forwarded-host': 'admin.scarletrose.vn',
   } }));
   assert.equal(main.status, 404);
   assert.match(main.headers.get('cache-control'), /no-store/);
-  const admin = middleware(new NextRequest('https://admin.scarletrose.vn/?test=1', { headers: { host: 'admin.scarletrose.vn' } }));
+  const admin = await middleware(new NextRequest('https://admin.scarletrose.vn/?test=1', { headers: { host: 'admin.scarletrose.vn' } }));
   assert.equal(new URL(admin.headers.get('x-middleware-rewrite')).pathname, '/admin');
   assert.equal(new URL(admin.headers.get('x-middleware-rewrite')).search, '?test=1');
   assert.match(admin.headers.get('x-robots-tag'), /noindex/);
   assert.match(admin.headers.get('cache-control'), /no-store/);
   assert.equal(admin.headers.get('set-cookie'), null);
-  const alias = middleware(new NextRequest('http://127.0.0.1:3000/admin', { headers: { host: 'admin.scarletrose.vn' } }));
+  const alias = await middleware(new NextRequest('http://127.0.0.1:3000/admin', { headers: { host: 'admin.scarletrose.vn' } }));
   assert.equal(alias.headers.get('location'), 'https://admin.scarletrose.vn/');
 });
 
@@ -251,4 +251,22 @@ test('hero includes Christmas once with fallback or CMS banners and retains the 
   assert.deepEqual(heroBanners(), banners);
   assert.deepEqual(heroBanners(['custom-a.webp', 'custom-b.webp']), ['custom-a.webp', 'custom-b.webp', promo]);
   assert.deepEqual(heroBanners(['custom-a.webp', promo, 'custom-a.webp']), ['custom-a.webp', promo]);
+});
+
+
+test('portal roles route admins away from commerce and customers away from management', () => {
+ const { portalRoleRedirect } = require('../../app/lib/admin-routing.ts');
+ const { authCookieOptions } = require('../../app/lib/auth-cookies.ts');
+ for (const host of ['scarletrose.vn','www.scarletrose.vn']) {
+   for (const path of ['/','/customer/login','/customer/account','/sanpham/16','/giohang','/thanhtoan']) assert.equal(portalRoleRedirect(host,path,'admin'),'https://admin.scarletrose.vn/');
+   assert.equal(portalRoleRedirect(host,'/','customer'),null);
+ }
+ assert.equal(portalRoleRedirect('admin.scarletrose.vn','/','customer'),'https://scarletrose.vn/');
+ assert.equal(portalRoleRedirect('admin.scarletrose.vn','/login','admin'),'https://admin.scarletrose.vn/');
+ assert.equal(portalRoleRedirect('admin.scarletrose.vn','/','admin'),null);
+ assert.equal(portalRoleRedirect('127.0.0.1:3100','/customer/login','admin'),'http://127.0.0.1:3100/admin');
+ assert.equal(portalRoleRedirect('127.0.0.1:3100','/admin','customer'),'http://127.0.0.1:3100/');
+ assert.equal(authCookieOptions('scarletrose.vn').domain,'.scarletrose.vn');
+ assert.equal(authCookieOptions('admin.scarletrose.vn').secure,true);
+ assert.equal(authCookieOptions('untrusted.test').domain,undefined);
 });

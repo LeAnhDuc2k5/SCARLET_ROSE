@@ -63,3 +63,12 @@ export async function googleSignInUrl(origin: string, destination: '/customer/lo
   if (error || !data.url) throw new Error('Không thể mở đăng nhập Google. Vui lòng thử lại.');
   return data.url;
 }
+
+
+export async function verifiedAccountRole(expectedId?: string): Promise<'admin' | 'customer'> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user || (expectedId && data.user.id !== expectedId)) throw new Error('Không thể xác minh tài khoản. Vui lòng đăng nhập lại.');
+  const result = await getUserRole(data.user.id);
+  if (result.error) throw new Error('Không thể kiểm tra quyền truy cập. Vui lòng thử lại.');
+  return result.data?.role === 'admin' ? 'admin' : 'customer';
+}

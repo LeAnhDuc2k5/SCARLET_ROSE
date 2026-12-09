@@ -8,12 +8,10 @@ import {
   KeyRound,
   LogOut,
   Package,
-  ShieldCheck,
   UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '../../lib/auth';
-import { adminEntryUrl } from '../../lib/admin-routing';
 import { GoogleSignIn } from './google-sign-in';
 import { AddressBook } from './address-book';
 import { saveProfile } from './service';
@@ -39,7 +37,6 @@ export default function Account({
     setPhone,
     addresses,
     setAddresses,
-    role,
     uid,
     run,
     check,
@@ -56,7 +53,7 @@ export default function Account({
   }
 
   if (session && path === '/customer/login') {
-    return <section className="narrow" role="status">Đang chuyển về trang chủ…</section>;
+    return <section className="narrow" role="status">{message || 'Đang xác minh và chuyển đến khu vực của bạn…'}</section>;
   }
 
   if (session && !reset && !forgot) {
@@ -82,19 +79,13 @@ export default function Account({
               <div className="account-meta">
                 <span>{session.user.email}</span>
                 <span className="account-role-badge">
-                  {role === 'admin' ? 'Quản trị viên' : 'Khách hàng'}
+                  Khách hàng
                 </span>
               </div>
             </div>
           </div>
 
           <div className="account-hero-actions">
-            {role === 'admin' && (
-              <Link className="account-pill-btn primary" href={adminEntryUrl(typeof window === 'undefined' ? undefined : window.location.origin)}>
-                <ShieldCheck size={14} strokeWidth={1.7} />
-                <span>Trang quản trị</span>
-              </Link>
-            )}
             <button
               type="button"
               className="account-pill-btn"

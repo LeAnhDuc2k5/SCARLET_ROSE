@@ -13,6 +13,7 @@ import { QuickAdd } from '../catalog/quick-add';
 import { SizeGuide } from '../catalog/size-guide';
 import { type Product } from '../catalog/types';
 import type { CMS } from '../cms/types';
+import { StoreAccess } from './store-access';
 import { StoreContent } from './store-content';
 import { useStorefront } from './use-storefront';
 
@@ -72,7 +73,7 @@ export default function Store({ products, cms }: { products: Product[]; cms: CMS
   );
 
   return (
-    <>
+    <StoreAccess session={session} path={state.path}>
       <StoreHeader
         cms={cms}
         query={query}
@@ -125,6 +126,6 @@ export default function Store({ products, cms }: { products: Product[]; cms: CMS
           addToCart={addToCart}
         />
       )}
-    </>
+    </StoreAccess>
   );
 }
