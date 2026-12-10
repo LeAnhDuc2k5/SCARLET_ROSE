@@ -1,3 +1,4 @@
+import { variantProduct } from '../catalog/variants';
 import type { Product } from '../catalog/types';
 import type { CartLine } from './types';
 
@@ -13,4 +14,8 @@ export const cartCount = (lines: CartLine[], products: Product[]) => lines
   .reduce((count, line) => count + line.qty, 0);
 
 export const cartSubtotal = (lines: CartLine[], products: Product[]) => lines
-  .reduce((total, line) => total + (products.find(product => product.id === line.id)?.price || 0) * line.qty, 0);
+  .reduce((total, line) => {
+    const product = products.find(item => item.id === line.id);
+    const price = product ? variantProduct(product, line.size, line.color).price : 0;
+    return total + price * line.qty;
+  }, 0);

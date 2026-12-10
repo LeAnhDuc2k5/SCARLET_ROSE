@@ -1,5 +1,6 @@
 'use client';
 
+import { PolicyAdmin } from '../policies/policy-admin';
 import { money } from '../../lib/format';
 import { CouponForm } from './coupon-form';
 import { setCouponActive, updateShipping } from './service';
@@ -55,6 +56,7 @@ export default function CommerceAdmin() {
         </form>
       )}
 
+      <PolicyAdmin />
       <h2>Mã giảm giá</h2>
       <div className="admin-table">
         <table>

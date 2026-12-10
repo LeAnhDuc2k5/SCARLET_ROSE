@@ -1,5 +1,7 @@
 'use client';
 
+import { PolicyPage } from '../policies/policy-page';
+import { SHIPPING_PATH, RETURNS_PATH } from '../policies/policies';
 import Account from '../account/account';
 import { PRODUCT_SIZES as sizes } from '../catalog/constants';
 import { ProductDetail } from '../catalog/product-detail';
@@ -73,6 +75,7 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
   );
   if (isHome) return (<HomePage banners={banners} products={products} renderCard={renderCard} />);
 
+  if (path === SHIPPING_PATH || path === RETURNS_PATH) return <PolicyPage path={path} cms={cms} />;
   if (isLegalPath(path)) return <LegalPage path={path} cms={cms} />;
 
   if (product) return (<ProductDetail

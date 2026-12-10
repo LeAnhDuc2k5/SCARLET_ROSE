@@ -1,3 +1,4 @@
+import { selectedVariant, variantProduct, type VariantQuery } from '../features/catalog/variants';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCatalog } from '../features/catalog/server-service';
@@ -5,41 +6,27 @@ import { getCMS } from '../features/cms/server-service';
 import { isAllowedRoutePattern, isKnownRoute } from '../features/storefront/routes';
 import Store from '../features/storefront/store';
 import { siteOrigin } from '../lib/site';
-import { LEGAL_PAGES, isLegalPath } from '../features/legal/pages';
+import { isPrivatePage, pageSchema, publicMetadata } from '../features/seo/seo';
+import { StructuredData } from '../features/seo/structured-data';
 
 export const dynamic = 'force-dynamic';
-type Props = {
-  params: Promise<{
-    slug?: string[];
-  }>;
-};
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<VariantQuery> };
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const path = '/' + ((await params).slug || []).join('/');
-  const origin = siteOrigin();
-  const privatePage = /^\/(customer|admin|giohang|thanhtoan|donhang|yeuthich|timkiem|page)(\/|$)/.test(path);
-  if (isLegalPath(path)) return {
-    ...LEGAL_PAGES[path],
-    ...(origin ? { alternates: { canonical: origin + path } } : { robots: { index: false, follow: false } }),
-  };
-  if (privatePage || !origin) return { robots: { index: false, follow: false } };
-  if (path.startsWith('/sanpham/')) {
-    const product = (await getCatalog()).find(product => path === '/sanpham/' + product.id);
-    if (!product) return { robots: { index: false, follow: false } };
-    return {
-      title: product.name,
-      description: product.description || product.name,
-      alternates: { canonical: origin + path },
-      openGraph: { title: product.name, images: [product.images[0]] },
-    };
-  }
-  return { alternates: { canonical: origin + path } };
+  if (isPrivatePage(path) || !isAllowedRoutePattern(path)) return { robots: { index: false, follow: false } };
+  const [products, cms] = await Promise.all([getCatalog(), getCMS()]);
+  const query = await searchParams;
+  const selected = products.map(p => { const v = path === '/sanpham/' + p.id ? selectedVariant(p, query) : undefined; return v ? variantProduct(p, v.size, v.color) : p; });
+  return publicMetadata(path, selected, cms, siteOrigin());
 }
+
 export default async function Page({ params }: Props) {
   const path = '/' + ((await params).slug || []).join('/');
-  if (!isAllowedRoutePattern(path))
-    notFound();
+  if (!isAllowedRoutePattern(path)) notFound();
   const [products, cms] = await Promise.all([getCatalog(), getCMS()]);
-  if (!isKnownRoute(path, products, cms))
-    notFound();
-  return <Store products={products} cms={cms} />;
+  if (!isKnownRoute(path, products, cms)) notFound();
+  const origin = siteOrigin();
+  const schema = origin ? pageSchema(path, products, cms, origin) : undefined;
+  return <>{schema && <StructuredData data={schema} />}<Store products={products} cms={cms} /></>;
 }

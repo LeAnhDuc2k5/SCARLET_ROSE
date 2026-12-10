@@ -104,10 +104,11 @@ const terms: LegalSection[] = [
   { id: 'giao-hang', title: 'Giao hàng', body: <>
     <p>Phí vận chuyển được hiển thị trong phần tổng kết sau khi tính tổng thanh toán và trước khi xác nhận đơn. Vui lòng kiểm tra địa chỉ, số điện thoại và khoản phí này trước khi đặt hàng.</p>
     <p>Hệ thống cho phép theo dõi trạng thái xử lý đơn và hiển thị mã vận đơn khi người quản trị cập nhật. Nếu cần thay đổi địa chỉ hoặc có vấn đề giao nhận, hãy liên hệ cửa hàng kèm mã đơn; sửa địa chỉ trong sổ địa chỉ không tự sửa đơn đã tạo.</p>
-    <OwnerNote>Đơn vị vận chuyển, khu vực phục vụ, thời gian giao dự kiến, quy định kiểm hàng, giao không thành công, phụ phí và trách nhiệm khi hàng chậm, mất hoặc hư hỏng. Chưa có thời gian giao cố định được xác nhận.</OwnerNote>
+    <p>Phạm vi và thời gian theo từng loại sản phẩm được cập nhật tại <Link href="/about/chinh-sach-giao-nhan">Chính sách giao nhận</Link>. Nội dung còn chờ xác nhận trên trang đó chưa phải cam kết giao hàng.</p>
+    <OwnerNote>Đơn vị vận chuyển, quy định kiểm hàng, giao không thành công, phụ phí và trách nhiệm khi hàng chậm, mất hoặc hư hỏng.</OwnerNote>
   </> },
   { id: 'doi-tra-hoan-tien', title: 'Đổi trả và hoàn tiền', body: <>
-    <p>Chính sách đổi trả và hoàn tiền chính thức chưa được chủ website xác nhận. Trang này không tự đặt ra thời hạn đổi trả, điều kiện hoàn tiền hoặc trường hợp từ chối yêu cầu.</p>
+    <p>Xem <Link href="/about/chinh-sach-doi-tra">Chính sách đổi trả</Link> để biết điều kiện theo từng loại sản phẩm và trạng thái xác nhận của cửa hàng. Các nội dung còn chờ chủ website bổ sung trên trang đó chưa được xác nhận.</p>
     <p>Nếu sản phẩm hoặc đơn hàng có vấn đề, hãy liên hệ cửa hàng, cung cấp mã đơn và mô tả tình trạng để được tiếp nhận. Thông tin tại đây không loại trừ các quyền của khách hàng theo quy định pháp luật áp dụng.</p>
     <OwnerNote>Thời hạn tiếp nhận; điều kiện sản phẩm, nhãn mác và chứng từ; sản phẩm được hoặc không được đổi trả; xử lý hàng lỗi/giao sai; phí gửi trả; địa chỉ nhận hàng; phương thức và thời gian hoàn tiền. Chưa có quy trình hoàn tiền trực tuyến tự động được triển khai.</OwnerNote>
   </> },

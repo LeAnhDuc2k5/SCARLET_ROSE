@@ -87,7 +87,7 @@ See [release and deployment guide](docs/RELEASE-v1.0.md) for security, deploymen
 
 See [audit](docs/REFACTOR-AUDIT.md) and [refactor report](docs/REFACTOR-REPORT.md) for module ownership, preserved contracts, file changes and verification limits. Application code now lives under `app/features`; shared UI remains in `app/components`.
 
-Run `npm run typecheck`, `npm run check:unused`, `npm run test:unit`, `npm run test:e2e:fixture`, then `npm run build` with the dev server stopped. Fixture E2E uses a local fake backend and never writes to the configured Supabase project. Visual comparisons run when a local original baseline exists; otherwise those three tests skip. The original live E2E command is unchanged. No ESLint ruleset is configured; `check:unused` is a separate TypeScript check.
+Run `npm run typecheck`, `npm run check:unused`, `npm run test:unit`, `npm run test:e2e:fixture`, then `npm run build` with the dev server stopped. Fixture E2E uses a local fake backend and never writes to the configured Supabase project. Visual comparisons run when a local original baseline exists; otherwise those three tests skip. The original live E2E command is unchanged. ESLint is configured for Next.js; `check:unused` is a separate TypeScript check.
 
 
 ## Google sign-in
@@ -98,3 +98,82 @@ Google login and registration setup, consent-screen branding and deployment chec
 ## Admin subdomain
 
 Bản hiện tại dùng https://admin.scarletrose.vn/ cho quản trị và chặn /admin trên website bán hàng. Xem [cấu hình Admin subdomain](docs/ADMIN-SUBDOMAIN.md) để thiết lập Nginx, DNS/SSL, Supabase redirect URL và kiểm thử local.
+
+
+## Technical SEO và Ecommerce SEO
+
+Metadata và JSON-LD được tạo trên server từ cùng kết quả của các service catalog/CMS hiện có. React cache chỉ giữ snapshot trong một lần render; các fetch vẫn no-store và trang vẫn force-dynamic. Vì vậy cập nhật Admin được phản ánh ở lần request tiếp theo mà không cần rebuild hoặc webhook. Cookie, middleware, phân quyền và Google OAuth được giữ nguyên. Nâng cấp biến thể/chính sách bên dưới bổ sung database và dùng giá biến thể trong checkout.
+
+- app/features/seo/seo.ts: Product + Offer, Organization, WebSite, BreadcrumbList, metadata/canonical/OG/Twitter và danh sách URL sitemap. Thương hiệu lấy tên SCARLET ROSE; nội dung, ảnh, SKU, giá hiệu lực, màu, size và tồn kho đến từ catalog thực tế.
+- Giá Offer là giá đang bán sau khi service áp dụng lịch sale. Giá gốc chỉ đi vào StrikethroughPrice khi giao diện thực sự hiển thị giá gạch ngang. Không áp dụng mã giảm giá riêng của tài khoản vào giá công khai. Không bịa ngày hết hạn, review, rating, GTIN, MPN hoặc số lượng bán.
+- Với dữ liệu cũ chưa có SKU biến thể, availability là tình trạng toàn sản phẩm, tính từ các cặp size/màu có thể mua trong UI. Chỉ cần một cặp còn hàng để sản phẩm là InStock; cặp hết hàng không được khai báo thành một Offer còn hàng riêng. Không có dữ liệu tồn kho thì bỏ availability. Thiếu tên/ảnh hợp lệ/giá nguyên dương thì không xuất node Product không hợp lệ.
+- app/features/seo/structured-data.tsx: Server Component xuất application/ld+json trong HTML ban đầu. Dữ liệu được serialize bằng JSON.stringify rồi escape ký tự đóng script và các dấu phân cách Unicode; không nối chuỗi dữ liệu sản phẩm vào HTML thực thi.
+- ProductGroup dùng các SKU duy nhất đã lưu trong product_variants, productGroupID ổn định và hasVariant cho từng cặp màu/size có thật. Mỗi Product con có ảnh, SKU, màu, size, giá hiệu lực và Offer riêng; availability lấy đúng tồn kho của biến thể. Canonical giữ URL sản phẩm gốc, còn Product/Offer.url có query chọn biến thể.
+- ShippingService, OfferShippingDetails và MerchantReturnPolicy chỉ xuất khi chính sách tương ứng đã được xác nhận và đủ trường thực tế. Phí giao hàng/ngưỡng miễn phí lấy trực tiếp cấu hình checkout. Hàng may đo dùng chính sách riêng; không tự kế thừa điều kiện thông thường khi chính sách may đo chưa xác nhận.
+- Sitemap đọc lại sản phẩm active thuộc catalog công khai ở mỗi request, bỏ sản phẩm ẩn/xóa, loại trùng URL, bao gồm danh mục, bài viết/bộ sưu tập và hai trang chính sách. Không bịa lastModified vì nguồn hiện không cung cấp timestamp cập nhật đáng tin cậy. Các trang riêng tư không có schema thương mại, bị noindex và không vào sitemap; cấu hình robots/Admin hiện tại được giữ nguyên.
+
+### Kiểm tra trước triển khai
+
+Chạy npm run lint, npm run typecheck, npm run check:unused, npm run test:unit, npm run build. Lint dùng ESLint thật với eslint-config-next khớp Next.js 15.5.29; hiện còn các cảnh báo img và dependency hook trong phần mã cũ, không tắt rule để che cảnh báo.
+
+Chạy npx playwright test --config=playwright.fixture.config.ts tests/seo.spec.ts --project=desktop để kiểm tra SSR khi tắt JavaScript, giá sale theo lịch, tồn kho bằng 0, cập nhật qua Admin, thêm/ẩn/xóa khỏi sitemap, canonical bỏ tracking query, trang riêng tư và chống script injection. Backend của test là dữ liệu giả lập cục bộ; không ghi vào Supabase thật.
+
+### Kiểm tra sau deploy
+
+1. SITE_URL phải là origin HTTPS chính thức (https://scarletrose.vn), không dùng subdomain quản trị, localhost hay path có query. Giữ các khóa Supabase trong cấu hình triển khai; không đưa secret/service_role vào source.
+2. Dùng View Page Source hoặc curl URL /sanpham/{id} khi chưa đăng nhập. Tìm script scarlet-rose-structured-data và so sánh Product/Offer với tên, ảnh, giá hiện hành và stock của sản phẩm đó. Canonical và og:url giữ URL sản phẩm gốc; mỗi Product/Offer.url trỏ query biến thể tương ứng. Không tạo canonical riêng cho query hoặc UTM.
+3. Kiểm tra một sản phẩm đang sale, một sản phẩm hết hàng và một sản phẩm đã sửa thông tin trong Admin. Sau cập nhật, tải một request mới; xác nhận JSON-LD và UI cùng thay đổi. Không sửa dữ liệu bán thật chỉ để chạy kiểm thử; dùng sản phẩm thử được chủ cửa hàng cho phép.
+4. Mở https://search.google.com/test/rich-results, chọn URL sản phẩm đã deploy hoặc dán HTML vào chế độ Code. Kiểm tra Product/Merchant listing và Breadcrumb; xử lý lỗi required, phân biệt cảnh báo về dữ liệu optional chưa có. Kiểm thử nội bộ không đồng nghĩa công cụ Google đã xác nhận URL hoặc sẽ hiển thị rich result.
+5. Gửi /sitemap.xml trong Google Search Console; dùng URL Inspection > Test Live URL > View tested page để xác nhận HTML Google thấy có JSON-LD. Theo dõi mục Product snippets/Merchant listings và báo cáo indexing. Không xóa robots/noindex của trang tài khoản hay Admin để kiểm thử sản phẩm.
+6. Trong Merchant Center, xác minh/claim website và kiểm tra nguồn dữ liệu sản phẩm cùng mục chẩn đoán/Needs attention. Nếu dùng feed, đối chiếu link, giá, VND, ảnh và availability với landing page và schema; schema không tự tạo hoặc thay thế feed hay bảo đảm phê duyệt tài khoản. Hoàn thiện vận chuyển và đổi trả bằng dữ liệu chủ website xác nhận, rồi mới khai báo tương ứng trong schema hoặc Merchant Center. Định danh biến thể, GTIN/MPN (nếu có) và điều kiện chính sách thiếu phải được bổ sung bằng dữ liệu thật.
+7. Kiểm tra URL ảnh trả HTTP 200, không yêu cầu đăng nhập, không bị robots/CDN chặn Googlebot; ảnh phải đúng sản phẩm và đáp ứng yêu cầu chất lượng/kích thước Google. Rich Results Test đạt không bảo đảm được hiển thị rich result hoặc được duyệt Merchant Center.
+
+Tài liệu đối chiếu: [Google merchant listings](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing), [Product variants](https://developers.google.com/search/docs/appearance/structured-data/product-variants), [Breadcrumb](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb), [Organization](https://developers.google.com/search/docs/appearance/structured-data/organization), [WebSite/site names](https://developers.google.com/search/docs/appearance/site-names), [Next.js 15 JSON-LD](https://nextjs.org/docs/15/app/guides/json-ld), [Next.js 15 caching](https://nextjs.org/docs/15/app/guides/caching).
+
+
+### Nâng cấp biến thể và chính sách (10/12/2026)
+
+Migration [20261210050421_variant_commerce_policies.sql](supabase/migrations/20261210050421_variant_commerce_policies.sql) đã áp dụng lên SCARLET_ROSE. File được khởi tạo bằng Supabase CLI, sau đó đồng bộ version thực tế do MCP ghi trong migration history. Không chạy lại DDL đã áp dụng này trên dự án hiện tại.
+
+- Tái sử dụng products, product_variants, store_settings, order_items; không tạo bảng trùng. 270 biến thể có SKU duy nhất (không phân biệt hoa/thường), mặc định SRV-{id}. Đây là mã quản lý được gán và lưu thật, không phải GTIN/MPN.
+- Giá gốc riêng để trống: kế thừa toàn bộ giá/lịch sale của sản phẩm. Có giá gốc riêng: dùng giá và lịch sale riêng, không cộng thêm giảm giá sản phẩm. Ảnh riêng để trống: dùng ảnh sản phẩm. Cập nhật chi tiết biến thể không ghi đè tồn kho.
+- Ví dụ URL trực tiếp: /sanpham/16?variant=SRV-226. Cũng hỗ trợ query color và size khi đúng cặp đang lưu trong database. URL SKU được tạo tự động khi khách chọn size; gallery, giá, số lượng còn lại và cart dùng cùng cặp màu/size. SKU không hợp lệ không tạo biến thể giả. Canonical vẫn /sanpham/16.
+- Giỏ hàng giữ hợp đồng id + size + color + qty. SQL checkout tự tìm đúng biến thể và giá tại thời điểm giao dịch, kiểm tra expected_total và tồn kho dưới khóa hiện có. Đơn mới lưu snapshot variant_sku và unit_price; đơn cũ không bị viết lại. Giữ cơ chế request idempotency, giảm giá, welcome coupon và lịch sử stock.
+- Chính sách lưu tại store_settings.commerce_policies, chia standard và made_to_order. Mỗi nhóm có shipping/returns và confirmed độc lập. Không có mức phí, quốc gia, thời hạn đổi trả hoặc lịch làm việc mặc định được seed.
+- ShippingService khai báo đầy đủ lịch xử lý/vận chuyển và ngưỡng phí theo giá trị đơn. OfferShippingDetails khai báo phí cho một đơn mua riêng biến thể đó; ngưỡng miễn phí theo tổng đơn nằm tại ShippingService và trang chính sách. Khi hai lịch làm việc khác nhau, không suy diễn một lịch chung cho deliveryTime ở cấp Offer.
+- Schema Organization chỉ công bố mặc định khi mọi loại sản phẩm đang bán có chính sách rõ ràng; các Offer luôn dùng đúng chính sách của loại sản phẩm. Không áp dụng ngầm chính sách thông thường cho hàng may đo chưa được xác nhận.
+- Hai trang công khai dùng lại URL và Footer hiện có: /about/chinh-sach-giao-nhan và /about/chinh-sach-doi-tra. Chúng nằm trong sitemap, không yêu cầu đăng nhập, dùng Header/Footer và phong cách pháp lý của cửa hàng.
+
+### Thao tác Admin
+
+1. Mở **Tồn kho**, chọn sản phẩm, mở SKU của cặp màu/size để sửa SKU, giá, lịch sale hoặc tải ảnh riêng. Ô lưu tồn kho vẫn độc lập. SKU trùng sẽ bị database từ chối.
+2. Trong form sản phẩm, bật **Sản phẩm may đo** nếu đúng loại sản phẩm thực tế.
+3. Mở **Vận chuyển & ưu đãi**, điền chính sách cho sản phẩm thông thường và may đo. Nhập quốc gia ISO, số ngày và lịch làm việc thực tế; chọn đúng cách đổi trả, phí gửi trả, điều kiện và quy trình hoàn tiền. Chỉ bật **Xác nhận chính sách thực tế và công bố** khi đã xác nhận đầy đủ.
+4. Phí COD và ngưỡng miễn phí tiếp tục dùng ô cấu hình hiện có phía trên. Không có hai nguồn giá vận chuyển khác nhau giữa schema và checkout. Thay đổi chính sách không tự tạo luồng hoàn tiền hoặc điều chỉnh nghiệp vụ giao hàng.
+
+### Các file thay đổi
+
+| Nhóm | File | Nội dung |
+| --- | --- | --- |
+| Catalog | app/features/catalog/types.ts, variants.ts, server-service.ts | Dữ liệu, giá hiệu lực và URL biến thể |
+| Giao diện sản phẩm | app/features/catalog/product-detail.tsx, quick-add.tsx; app/features/storefront/use-storefront.ts, store.tsx | Chọn đúng biến thể qua URL, ảnh/giá/tồn kho và chọn nhanh |
+| Cart | app/features/cart/cart-utils.ts, cart-lines.tsx | Giá, ảnh và link theo đúng cặp màu/size |
+| Admin | app/features/admin/variant-editor.tsx, inventory-panel.tsx, product-form.tsx, use-admin.ts, admin.css | SKU/giá/sale/ảnh riêng, cờ may đo |
+| Chính sách | app/features/policies/policies.ts, schema.ts, policy-admin.tsx, policy-page.tsx; app/features/commerce/commerce-admin.tsx; app/features/cms/types.ts; app/features/legal/policy-content.tsx | Xác thực dữ liệu, quản lý, trang công khai và schema chính sách |
+| SSR/SEO | app/[[...slug]]/page.tsx; app/features/seo/seo.ts, structured-data.tsx; app/features/cms/server-service.ts; app/sitemap.ts; app/features/storefront/store-content.tsx | HTML server, ProductGroup, metadata, canonical và sitemap |
+| SQL | supabase/migrations/20261210050421_variant_commerce_policies.sql | Cột bổ sung, SKU unique, RPC Admin, giá checkout và snapshot đơn hàng |
+| Kiểm thử | tests/variants-policies.spec.ts, variant-database.cjs, support/variant-functions-baseline.sql, unit/variants-policies.test.cjs, unit/domain.test.cjs, support/start-fixture-server.cjs; tests/seo.spec.ts, unit/seo.test.cjs | Luồng mới và kiểm tra hồi quy |
+| Công cụ | eslint.config.mjs, package.json, package-lock.json, README.md | Lint, lệnh kiểm thử và hướng dẫn; gồm thay đổi SEO đang có từ trước |
+
+### Kết quả kiểm thử
+
+- npm run test:unit: 27 ca qua. npm run test:variants-db: PostgreSQL/PGlite cô lập kiểm tra SKU, giá riêng/lịch sale, ảnh hợp lệ, quyền Admin, giữ stock, order snapshot, expected_total, welcome coupon, coupon thường, retry đơn hàng và rollback.
+- Fixture desktop/mobile: các ca SEO, Admin, stock, đăng nhập email/Google, phân tách role, ownership giỏ hàng, checkout và biến thể đã qua. Thêm bốn luồng biến thể/chính sách trên tablet; dữ liệu kiểm thử không được ghi vào production.
+- npm run lint: 0 lỗi, 23 cảnh báo img/dependency hook hiện có. Typecheck, check:unused và production build đã qua. npm audit: 0 lỗ hổng.
+- Đối chiếu Supabase trước/sau: 36 sản phẩm, 270 biến thể, tổng stock 6949, hash stock, 1 đơn và 1 order item giữ nguyên. Phí hiện có 10000 VNĐ, ngưỡng 0 được giữ nguyên; 270 SKU unique, 0 sai khác giá kế thừa. commerce_policies vẫn {} vì chủ shop chưa xác nhận điều kiện.
+- Production build local đọc Supabase thật: cả 8 sản phẩm công khai có ProductGroup trong HTML server, URL SKU chọn sẵn size/giá/stock, canonical gốc; hai trang chính sách trả HTTP 200. Desktop/mobile không tràn ngang. Không tạo đơn thử trên database thật.
+- **Google Rich Results Test (Code): 8 mục hợp lệ** với HTML thực tế AURELIA SET: 1 Product snippet, 5 Merchant listings cho 5 biến thể, 1 Breadcrumb và 1 Organization. [Kết quả Google](https://search.google.com/test/rich-results/result?id=2h7cO_WcgGKqw2lSUWSnKw). Merchant listings chỉ còn cảnh báo optional shippingDetails/hasMerchantReturnPolicy vì chưa có chính sách được xác nhận. Đây là kết quả Code, chưa phải kiểm tra URL website đã deploy; chưa phải phê duyệt Merchant Center.
+- Sau khi nhập và xác nhận chính sách thật, chạy lại Rich Results Test trên URL đã deploy để kiểm tra cả ba loại schema chính sách. Hiện các nhánh này được kiểm tra bằng dữ liệu fixture/PGlite, không công bố dữ liệu giả để xóa cảnh báo Google.
+- Supabase advisor không phát sinh cảnh báo bảo mật mới. Cảnh báo Auth leaked-password protection đang tắt đã tồn tại trước nâng cấp; không thay đổi cấu hình Auth trong công việc này. [Tài liệu](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+Tham chiếu bổ sung: [ShippingService](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), [MerchantReturnPolicy](https://developers.google.com/search/docs/appearance/structured-data/return-policy). Sau khi đẩy code lên main, theo dõi workflow triển khai và kiểm tra lại URL production theo hướng dẫn bên trên.

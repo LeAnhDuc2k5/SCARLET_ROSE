@@ -1,0 +1,50 @@
+const test=require('node:test'), assert=require('node:assert/strict');
+const {variantProduct,selectedVariant,variantUrl,salePrice}=require('../../app/features/catalog/variants.ts');
+const {productSchema,pageSchema,serializeJsonLd,publicMetadata}=require('../../app/features/seo/seo.ts');
+const {cartSubtotal}=require('../../app/features/cart/cart-utils.ts');
+const {shippingService,returnPolicy,organizationPolicies,offerPolicies}=require('../../app/features/policies/schema.ts');
+const {policyError}=require('../../app/features/policies/policies.ts');
+const cms={categories:[],content:[],settings:{id:1,brand:'SCARLET ROSE',logo_url:'',hotline:'',about:'',shipping_fee:30000,free_shipping_min:1000000}};
+const product={id:1,name:'Áo thật',description:'Mô tả',price:500000,original_price:600000,images:['https://example.test/base.jpg'],colors:['#000000'],category:'Nữ',variants:[{id:1,sku:'UNIQUE-M',size:'M',color:'#000000',stock:2,price:350000,original_price:400000,images:['https://example.test/m.jpg']},{id:2,sku:'UNIQUE-S',size:'S',color:'#000000',stock:0,price:500000,original_price:600000}]};
+const origin='https://scarletrose.vn';
+test('direct variant queries select real pairs; cart prices and images use exact selection',()=>{
+ const v=selectedVariant(product,{variant:'UNIQUE-M'});assert.equal(v.id,1);
+ assert.equal(selectedVariant(product,{color:'#000000',size:'S'}).id,2);
+ assert.equal(selectedVariant(product,{variant:'UNKNOWN'}),undefined);
+ assert.equal(selectedVariant(product,{variant:['UNIQUE-M','UNIQUE-S']}),undefined);
+ assert.equal(variantProduct(product,'M','#000000').price,350000);assert.deepEqual(variantProduct(product,'M','#000000').images,['https://example.test/m.jpg']);
+ assert.equal(cartSubtotal([{id:1,size:'M',color:'#000000',qty:2},{id:1,size:'S',color:'#000000',qty:1}],[product]),1200000);
+ assert.equal(variantUrl(product,v),'/sanpham/1?variant=UNIQUE-M');
+ assert.equal(variantProduct({...product,variants:[{...v,price:null,images:null}]},'M','#000000').price,500000);
+});
+test('variant sale boundary and inheritance match SQL schedule',()=>{
+ const now=Date.parse('2026-12-10T00:00:00Z');
+ assert.equal(salePrice(400000,350000,'2026-12-10T00:00:00Z','2026-12-11T00:00:00Z',now),350000);
+ assert.equal(salePrice(400000,350000,null,'2026-12-10T00:00:00Z',now),400000);
+ assert.equal(salePrice(400000,450000,null,null,now),400000);
+});
+test('SSR ProductGroup has real SKU URLs, per-variant offer/stock/images and one canonical',()=>{
+ const group=productSchema(product,cms,origin);assert.equal(group['@type'],'ProductGroup');assert.equal(group.productGroupID,'SR-1');assert.equal(group.hasVariant.length,2);
+ const [m,s]=group.hasVariant;assert.equal(m.sku,'UNIQUE-M');assert.equal(m.url,origin+'/sanpham/1?variant=UNIQUE-M');assert.deepEqual(m.image,['https://example.test/m.jpg']);
+ assert.equal(m.offers.price,350000);assert.equal(m.offers.priceSpecification.price,400000);assert.equal(m.offers.availability,'https://schema.org/InStock');assert.equal(s.offers.availability,'https://schema.org/OutOfStock');assert.equal(m.isVariantOf['@id'],group['@id']);
+ assert.equal(publicMetadata('/sanpham/1',[variantProduct(product,'M','#000000')],cms,origin).alternates.canonical,origin+'/sanpham/1');
+ const injection={...product,variants:product.variants.map(v=>({...v,sku:v.sku+'<script>'}))};assert.equal(serializeJsonLd(pageSchema('/sanpham/1',[injection],cms,origin)).includes('<'),false);
+ assert.equal(productSchema({...product,variants:[{...product.variants[0],sku:null}]},cms,origin)['@type'],'Product');
+});
+const shipping={confirmed:true,countries:['VN'],handling_min:1,handling_max:2,transit_min:2,transit_max:5,handling_days:['Monday','Tuesday','Wednesday','Thursday','Friday'],transit_days:['Monday','Tuesday','Wednesday','Thursday','Friday'],description:'Synthetic test data only'};
+const returns={confirmed:true,countries:['VN'],category:'finite',days:7,method:'mail',fees:'customer',description:'Synthetic test data only'};
+const configured={...cms,settings:{...cms.settings,commerce_policies:{standard:{shipping,returns}}}};
+test('shipping/returns require owner confirmation and complete real data; never inherit bespoke terms',()=>{
+ assert.deepEqual(offerPolicies(product,cms,origin),{});assert.equal(shippingService(cms,origin,'standard'),undefined);assert.equal(returnPolicy(cms,origin,'standard'),undefined);
+ assert.ok(policyError({standard:{shipping:{confirmed:true}}}));assert.ok(policyError({standard:{shipping:{...shipping,countries:['ZZ']}}}));assert.deepEqual(offerPolicies(product,{...configured,settings:{...configured.settings,commerce_policies:{standard:{shipping:{...shipping,confirmed:'false'},returns:{...returns,description:{}}}}}},origin),{});assert.equal(policyError(configured.settings.commerce_policies),undefined);
+ assert.deepEqual(offerPolicies({...product,made_to_order:true},configured,origin),{});
+ const org=organizationPolicies([{...product,made_to_order:true}],configured,origin);assert.equal(org.hasShippingService,undefined);assert.equal(org.hasMerchantReturnPolicy,undefined);
+ const allProfiles={...configured,settings:{...configured.settings,commerce_policies:{standard:{shipping,returns},made_to_order:{shipping:{...shipping,handling_min:3,handling_max:5},returns:{...returns,category:'not_permitted'}}}}};
+ assert.equal(organizationPolicies([product,{...product,made_to_order:true}],allProfiles,origin).hasShippingService.length,2);
+ assert.equal(offerPolicies({...product,made_to_order:true},allProfiles,origin).shippingDetails[0].deliveryTime.handlingTime.minValue,3);
+ const service=shippingService(configured,origin,'standard');assert.equal(service.shippingConditions[0].shippingRate.value,30000);assert.equal(service.shippingConditions[0].orderValue.maxValue,999999);assert.equal(service.shippingConditions[1].shippingRate.value,0);
+ assert.equal(offerPolicies({...product,price:1000000},configured,origin).shippingDetails[0].shippingRate.value,0);
+ const r=returnPolicy(configured,origin,'standard');assert.equal(r.merchantReturnDays,7);assert.equal(r.returnFees,'https://schema.org/ReturnFeesCustomerResponsibility');assert.equal(r.returnShippingFeesAmount,undefined);
+ const noReturns={...configured,settings:{...configured.settings,commerce_policies:{made_to_order:{returns:{...returns,category:'not_permitted'}}}}};
+ assert.equal(returnPolicy(noReturns,origin,'made_to_order').merchantReturnDays,undefined);
+});

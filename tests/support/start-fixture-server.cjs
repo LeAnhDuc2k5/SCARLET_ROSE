@@ -36,6 +36,8 @@ const initialProducts = fixture.exports.products.map((product, index) => ({
 let products = structuredClone(initialProducts);
 const initialVariants = initialProducts.flatMap(product => product.colors.flatMap(color => ['M', 'S', 'L', 'XL', 'XXL'].map(size => ({ product_id: product.id, color, size, stock: product.id === 1 && size === 'M' && color === product.colors[0] ? 5 : 20 })))).map((variant, index) => ({ id: index + 1, ...variant }));
 let variants = structuredClone(initialVariants);
+const initialSettings = { id: 1, brand: 'SCARLET ROSE', logo_url: '', hotline: '', about: '', shipping_fee: 0, free_shipping_min: 0, commerce_policies: {} };
+let settings = structuredClone(initialSettings);
 const mediaFiles = new Map();
 const subscribers = new Map();
 const categories = [
@@ -65,7 +67,7 @@ const api = http.createServer(async (request, response) => {
   const send = (data, status = 200) => { response.writeHead(status); response.end(JSON.stringify(data)); };
   if (url.pathname === '/__role_failure') { roleFailure=true; send({}); return; }
   if (url.pathname === '/__requests') { send(requests); return; }
-  if (url.pathname === '/__reset') { roleFailure=false; states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
+  if (url.pathname === '/__reset') { roleFailure=false; settings = structuredClone(initialSettings); states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const rawBody = Buffer.concat(chunks);
@@ -126,6 +128,14 @@ const api = http.createServer(async (request, response) => {
   }
   if (table === 'products') {
     let rows = products;
+    if (request.method === 'DELETE') {
+      if (!uid?.endsWith('0099')) { send({message:'Forbidden'},403); return; }
+      const id=Number(url.searchParams.get('id')?.replace('eq.',''));
+      const deleted=products.filter(product=>product.id===id);
+      products=products.filter(product=>product.id!==id);variants=variants.filter(variant=>variant.product_id!==id);
+      send(deleted);return;
+    }
+
     if (request.method === 'PATCH') {
       const filter = url.searchParams.get('id') || '';
       const ids = filter.startsWith('in.') ? filter.slice(4, -1).split(',').map(Number) : [Number(filter.replace('eq.', ''))];
@@ -134,12 +144,18 @@ const api = http.createServer(async (request, response) => {
     }
     if (url.searchParams.get('active') === 'eq.true') rows = rows.filter(product => product.active);
     if (url.searchParams.get('category') === 'eq.Nữ') rows = rows.filter(product => product.category === 'Nữ');
-    if (url.searchParams.get('select')?.includes('product_variants')) rows = rows.map(product => ({ ...product, variants: variants.filter(variant => variant.product_id === product.id).map(({size,color,stock}) => ({size,color,stock})) }));
+    if (url.searchParams.get('select')?.includes('product_variants')) rows = rows.map(product => ({ ...product, variants: variants.filter(variant => variant.product_id === product.id).map(variant => ({ ...variant })) }));
     single(rows); return;
   }
   if (table === 'product_variants') {
     if (request.method === 'PATCH') Object.assign(variants.find(variant => variant.id === Number(url.searchParams.get('id').replace('eq.', ''))), body);
     single(variants); return;
+  }
+  if (table === 'save_variant_details' || table === 'save_store_policies') {
+    if (!uid?.endsWith('0099')) { send({message:'Forbidden'},403); return; }
+    if (table === 'save_variant_details') Object.assign(variants.find(v => v.id === body.p_variant), body.p_values);
+    else settings.commerce_policies = body.p_policies;
+    send(null); return;
   }
   if (table === 'save_admin_product') {
     if (!uid?.endsWith('0099')) { send({ message: 'Forbidden' }, 403); return; }
@@ -152,7 +168,8 @@ const api = http.createServer(async (request, response) => {
   if (table === 'women_categories') { single(categories); return; }
   if (table === 'store_content') { single([]); return; }
   if (table === 'store_settings') {
-    single([{ id: 1, brand: 'SCARLET ROSE', logo_url: '', hotline: '', about: '', shipping_fee: 0, free_shipping_min: 0 }]); return;
+    if (request.method === 'PATCH') { if (!uid?.endsWith('0099')) { send({message:'Forbidden'},403); return; } Object.assign(settings, body); }
+    single([settings]); return;
   }
   if (table === 'user_roles' && roleFailure) { send({message:'Fixture role service unavailable'},503); return; }
   if (table === 'user_roles') { single([{ role: uid?.endsWith('0099') ? 'admin' : 'customer' }]); return; }

@@ -10,8 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
-    "test:unit": "node --require ./tests/support/register-typescript.cjs --test tests/unit/domain.test.cjs",
-    "test:e2e:fixture": "playwright test --config=playwright.fixture.config.ts"
+    "test:unit": "node --require ./tests/support/register-typescript.cjs --test tests/unit/domain.test.cjs tests/unit/seo.test.cjs tests/unit/variants-policies.test.cjs",
+    "test:e2e:fixture": "playwright test --config=playwright.fixture.config.ts",
+    "lint": "eslint app middleware.ts next.config.ts",
+    "test:variants-db": "node tests/variant-database.cjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.1",
@@ -25,10 +27,13 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2",
+    "@eslint/eslintrc": "3.3.7",
     "@playwright/test": "^1.51.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "15.5.29",
     "typescript": "^5.8.0"
   },
   "overrides": {

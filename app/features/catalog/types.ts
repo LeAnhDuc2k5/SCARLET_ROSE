@@ -7,7 +7,8 @@ export type Product = {
   category: string;
   images: string[];
   colors: string[];
-  variants?: Pick<Variant, 'size' | 'color' | 'stock'>[];
+  variants?: ProductVariant[];
+  made_to_order?: boolean;
   color_names?: Record<string, string>;
   video_urls?: string[];
   sku?: string | null;
@@ -21,7 +22,12 @@ export type AdminProduct = Omit<Product, 'original_price'> & {
   sale_starts_at?: string | null;
   sale_ends_at?: string | null;
 };
-export type Variant = {
+export type ProductVariant = {
+  id?: number; sku?: string | null; size: string; color: string; stock: number;
+  price?: number | null; original_price?: number; sale_price?: number | null;
+  sale_starts_at?: string | null; sale_ends_at?: string | null; images?: string[] | null;
+};
+export type Variant = ProductVariant & {
   id: number;
   product_id: number;
   size: string;

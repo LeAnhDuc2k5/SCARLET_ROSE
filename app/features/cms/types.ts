@@ -1,3 +1,4 @@
+import type { CommercePolicies } from '../policies/policies';
 
 
 export type Category = {
@@ -21,6 +22,9 @@ export type Settings = {
   logo_url: string;
   hotline: string;
   about: string;
+  shipping_fee?: number;
+  free_shipping_min?: number;
+  commerce_policies?: CommercePolicies;
 };
 export type CMS = {
   categories: Category[];

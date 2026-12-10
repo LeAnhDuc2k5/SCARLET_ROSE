@@ -1,5 +1,6 @@
 'use client';
 
+import { VariantEditor } from './variant-editor';
 import type { AdminProduct, Variant } from '../catalog/types';
 import { updateStock } from './service';
 import { colorName } from '../catalog/colors';
@@ -35,7 +36,7 @@ export function InventoryPanel({ selected, setSelected, products, current, run, 
           <tr>
             <th>Size</th>
             <th>Màu</th>
-            <th>Tồn kho</th>
+            <th>Tồn kho</th><th>SKU · Giá · Ảnh</th>
           </tr>
         </thead>
         <tbody>
@@ -69,6 +70,7 @@ export function InventoryPanel({ selected, setSelected, products, current, run, 
                   <button disabled={busy}>Lưu</button>
                 </form>
               </td>
+              <td><VariantEditor key={JSON.stringify(v)} variant={v} run={run} busy={busy} /></td>
             </tr>
           ))}
         </tbody>

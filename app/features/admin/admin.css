@@ -67,3 +67,10 @@
 .admin-login-card .solid, .admin-login-card .google-sign-in { min-height: 48px; width: 100%; }
 .admin-login-card > a { font-size: 13px; text-align: center; }
 .admin-login-store { padding-top: 16px; border-top: 1px solid #edf0f4; color: #69758a; }
+
+.variant-editor { min-width: 260px; max-width: 520px; }
+.variant-editor summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.variant-editor .admin-form { min-width: 0; padding: 12px; }
+.admin-form fieldset { min-width: 0; border: 1px solid #dce0e6; padding: 18px; border-radius: 8px; }
+.admin-form fieldset details { margin: 12px 0; }
+.admin-form fieldset details > label, .admin-form fieldset details > .admin-fields { margin-top: 14px; }

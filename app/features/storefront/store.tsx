@@ -11,6 +11,7 @@ import { ProductCard } from '../catalog/product-card';
 import { ProductLightbox } from '../catalog/product-lightbox';
 import { QuickAdd } from '../catalog/quick-add';
 import { SizeGuide } from '../catalog/size-guide';
+import { variantProduct } from '../catalog/variants';
 import { type Product } from '../catalog/types';
 import type { CMS } from '../cms/types';
 import { StoreAccess } from './store-access';
@@ -115,7 +116,7 @@ export default function Store({ products, cms }: { products: Product[]; cms: CMS
       {quickProduct && (
         <QuickAdd
           setQuickProduct={setQuickProduct}
-          quickProduct={quickProduct}
+          quickProduct={variantProduct(quickProduct, size, color)}
           color={color}
           setColor={setColor}
           sizes={sizes}

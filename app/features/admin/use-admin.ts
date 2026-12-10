@@ -185,6 +185,7 @@ export function useAdmin() {
         subcategory_slug: String(f.get('subcategory')) || null,
         category: 'Nữ',
         active: f.get('active') === 'on',
+        made_to_order: f.get('made_to_order') === 'on',
       };
       const result = await saveAdminProduct(values, editing?.id || null, sizes);
       if (result.error) {

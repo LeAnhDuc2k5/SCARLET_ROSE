@@ -74,6 +74,7 @@ export function ProductForm({ editing, variants, save, localDate, categories, bu
           <input type="hidden" name="sizes" value={sizes.join(',')} />
           <div className="size-picker">{[...new Set([...PRODUCT_SIZES, ...existingSizes])].map(size => <button key={size} type="button" aria-pressed={sizes.includes(size)} disabled={existingSizes.includes(size)} onClick={() => { setSizes(sizes.includes(size) ? sizes.filter(value => value !== size) : [...sizes, size]); setDirty(true); }}>{size}</button>)}</div>
           <p className="admin-hint">Biến thể mới có tồn kho 0. Size đã có trong kho được giữ nguyên.</p>
+          <label className="admin-checkbox-label"><input name="made_to_order" type="checkbox" defaultChecked={editing?.made_to_order ?? false} /> Sản phẩm may đo (sử dụng chính sách riêng)</label>
           <label className="admin-checkbox-label"><input name="active" type="checkbox" defaultChecked={editing?.active ?? false} /> Hiển thị trên cửa hàng</label>
           <p className="admin-hint">Nên nhập đủ ảnh và tồn kho trước khi mở bán.</p>
         </fieldset>

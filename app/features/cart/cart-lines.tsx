@@ -2,6 +2,7 @@
 
 import { Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { variantProduct, variantUrl } from '../catalog/variants';
 import { money } from '../../lib/format';
 import { variantStock } from '../catalog/stock';
 import { type Product } from '../catalog/types';
@@ -29,14 +30,15 @@ export function CartLines({ cartReady, cart, setDrawer, products, changeCart, to
       </div>
     ) : (
       cart.map((l, i) => {
-        const p = products.find((item) => item.id === l.id);
-        if (!p) return null;
+        const base = products.find((item) => item.id === l.id);
+        if (!base) return null;
+        const p = variantProduct(base, l.size, l.color);
         const stock = variantStock(p, l.size, l.color);
         return (
           <div className="cartline" key={`${l.id}-${l.size}-${l.color}-${i}`}>
             <img loading="lazy" decoding="async" src={p.images[0]} alt={p.name} />
             <div className="cartline-info">
-              <Link href={`/sanpham/${p.id}`} onClick={() => setDrawer(false)}>
+              <Link href={variantUrl(p, p.variants?.find(v => v.size === l.size && v.color === l.color) || { ...l, stock: 0 })} onClick={() => setDrawer(false)}>
                 {p.name}
               </Link>
               <div className="cartline-meta">

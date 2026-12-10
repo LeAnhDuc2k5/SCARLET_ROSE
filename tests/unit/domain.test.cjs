@@ -128,7 +128,7 @@ test('catalog server retains public query filters and sale-window boundaries', a
     const url = new URL(endpoint);
     assert.equal(url.searchParams.get('active'), 'eq.true');
     assert.equal(url.searchParams.get('category'), 'eq.Nữ');
-    assert.match(url.searchParams.get('select'), /variants:product_variants\(size,color,stock\)/);
+    assert.match(url.searchParams.get('select'), /variants:product_variants\(id,sku,size,color,stock,price,sale_price,sale_starts_at,sale_ends_at,images\)/);
     assert.equal(options.cache, 'no-store');
     assert.equal(options.headers.apikey, 'fixture-key');
     return new Response(JSON.stringify([

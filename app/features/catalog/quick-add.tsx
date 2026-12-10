@@ -54,7 +54,7 @@ export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes
               aria-pressed={(color || quickProduct.colors[0]) === c}
               className={(color || quickProduct.colors[0]) === c ? 'chosen' : ''}
               style={{ background: c }}
-              onClick={() => { setColor(c); setSize(''); }}
+              onClick={() => { setColor(c); }}
             />
           ))}
         </div>

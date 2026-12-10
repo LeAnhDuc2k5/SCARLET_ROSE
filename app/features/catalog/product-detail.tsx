@@ -79,7 +79,7 @@ export function ProductDetail({
     setVideoError(false);
     scrolledMedia.current = 0;
     if (mediaTrack.current) mediaTrack.current.scrollLeft = 0;
-  }, [product.id]);
+  }, [product.id, product.images]);
 
   useEffect(() => {
     const track = mediaTrack.current;
@@ -225,7 +225,7 @@ export function ProductDetail({
                   aria-pressed={(color || product.colors[0]) === c}
                   className={(color || product.colors[0]) === c ? 'chosen' : ''}
                   style={{ background: c }}
-                  onClick={() => { setColor(c); setSize(''); setQuantity(1); }}
+                  onClick={() => { setColor(c); setQuantity(1); }}
                 />
               ))}
             </div>
