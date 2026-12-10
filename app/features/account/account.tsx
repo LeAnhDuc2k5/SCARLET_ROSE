@@ -49,11 +49,11 @@ export default function Account({
   } = useAccount(path, session);
 
   if (!ready) {
-    return <section className="narrow">Đang kiểm tra phiên đăng nhập…</section>;
+    return null;
   }
 
   if (session && path === '/customer/login') {
-    return <section className="narrow" role="status">{message || 'Đang xác minh và chuyển đến khu vực của bạn…'}</section>;
+    return message ? <section className="narrow" role="alert">{message}</section> : null;
   }
 
   if (session && !reset && !forgot) {

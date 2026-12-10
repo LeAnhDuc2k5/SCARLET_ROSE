@@ -79,7 +79,7 @@ const api = http.createServer(async (request, response) => {
     const id = identities[body?.refresh_token];
     if (!id) { send({ message: 'Invalid fixture refresh token' }, 400); return; }
     const exp = Math.floor(Date.now()/1000)+3600;
-    const access_token = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')+'.'+Buffer.from(JSON.stringify({ sub:id, exp, aud:'authenticated', role:'authenticated' })).toString('base64url')+'.fixture';
+    const access_token = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')+'.'+Buffer.from(JSON.stringify({ sub:id, exp, aud:'authenticated', role:'authenticated', session_id:'10000000-0000-4000-8000-'+id.slice(-12), amr:[{method:'password'}] })).toString('base64url')+'.fixture';
     send({ access_token, refresh_token:body.refresh_token, token_type:'bearer', expires_in:3600, expires_at:exp, user:{ id,email:'fixture@example.test',user_metadata:{} } });
     return;
   }
@@ -106,6 +106,11 @@ const api = http.createServer(async (request, response) => {
   if (url.pathname === '/auth/v1/logout') { send({}); return; }
   const table = url.pathname.split('/').pop();
   const single = (data) => send(request.headers.accept?.includes('vnd.pgrst.object') ? data[0] : data);
+  if (table === 'admin_access') {
+    if (roleFailure) { send({message:'Fixture authorization unavailable'},503); return; }
+    let claims;try{claims=JSON.parse(Buffer.from((request.headers.authorization||'').split(' ')[1].split('.')[1],'base64url').toString());}catch{}
+    send(Boolean(uid?.endsWith('0099') && claims?.amr?.some(method=>method.method==='password'))); return;
+  }
   if (table === 'subscribe_community') {
     const email = String(body?.p_email || '').trim().toLowerCase();
     if (body?.p_consent !== true || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { send({ message: 'Email hoặc sự đồng ý nhận tin không hợp lệ.' }, 400); return; }

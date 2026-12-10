@@ -17,7 +17,7 @@ export default function CustomerOrders({
 }) {
   const { rows, state } = useCustomerOrders(uid);
 
-  if (!ready) return <section className="narrow">Đang xác minh phiên…</section>;
+  if (!ready) return null;
 
   if (!uid) {
     return (

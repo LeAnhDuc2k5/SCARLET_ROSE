@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import { ADMIN_ORIGIN, adminHostRoute, hostnameOf, isAdminHostname, isStoreHostname, portalRoleRedirect } from './app/lib/admin-routing';
-import { authCookieOptions, hasAuthCookies } from './app/lib/auth-cookies';
+import { ADMIN_ORIGIN, adminHostRoute, hostnameOf, isAdminHostname, isStoreHostname, isAdminPortal, portalRoleRedirect } from './app/lib/admin-routing';
+import { authCookieOptions, hasAuthCookies, portalCookies } from './app/lib/auth-cookies';
 
 export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || '';
@@ -9,33 +9,43 @@ export async function middleware(request: NextRequest) {
   const route = adminHostRoute(host, request.nextUrl.pathname);
   const changed: { name: string; value: string; options: CookieOptions }[] = [];
   let response: NextResponse | undefined;
-  const protectedRequest = hasAuthCookies(request.cookies.getAll());
+  const cookieOptions = authCookieOptions(hostname, request.nextUrl.pathname);
+  const adminPortal = isAdminPortal(hostname, request.nextUrl.pathname);
+  const protectedRequest = hasAuthCookies(request.cookies.getAll(), cookieOptions.name);
   const asset = /\.(?:webp|png|jpe?g|gif|svg|ico|avif|woff2?|ttf|otf|css|js|map)$/i.test(request.nextUrl.pathname)
     || request.nextUrl.pathname.startsWith('/_next/');
   const authEntry = ['/customer/login', '/login', '/admin/login'].includes(request.nextUrl.pathname)
     || (request.nextUrl.pathname === '/' && request.nextUrl.searchParams.has('code'));
-  if (!authEntry && route.action !== 'block' && route.action !== 'robots' && !asset && protectedRequest
+  if ((!authEntry || adminPortal) && route.action !== 'block' && route.action !== 'robots' && !asset && protectedRequest
     && (isStoreHostname(hostname) || isAdminHostname(hostname))) {
     const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-      cookieOptions: authCookieOptions(hostname),
+      cookieOptions,
       global: { fetch: (url, options) => fetch(url, { ...options, cache: 'no-store', signal: AbortSignal.timeout(10000) }) },
       cookies: {
-        getAll: () => request.cookies.getAll(),
+        getAll: () => portalCookies(request.cookies.getAll(), cookieOptions.name!),
         setAll: cookies => { cookies.forEach(cookie => { request.cookies.set(cookie.name, cookie.value); changed.push(cookie); }); },
       },
     });
     try {
-      // getUser verifies the token with Auth; neither cookie user fields nor user_metadata authorize a portal.
-      const { data, error } = await client.auth.getUser();
-      if (error && error.name !== 'AuthSessionMissingError' && ![400, 401, 403].includes(error.status || 0)) throw error;
-      if (data.user) {
-        const result = await client.from('user_roles').select('role').eq('user_id', data.user.id).maybeSingle();
-        if (result.error) throw result.error;
-        const target = portalRoleRedirect(host, request.nextUrl.pathname, result.data?.role === 'admin' ? 'admin' : 'customer');
-        if (target) response = NextResponse.redirect(target, 307);
+      if (adminPortal) {
+        // Refresh cookies only. The Admin Server Component independently verifies Auth + password-only RPC.
+        // Never authorize a request from getSession() data.
+        await client.auth.getSession();
+      } else {
+        const { data, error } = await client.auth.getUser();
+        if (error && error.name !== 'AuthSessionMissingError' && ![400, 401, 403].includes(error.status || 0)) throw error;
+        if (data.user) {
+          const result = await client.from('user_roles').select('role').eq('user_id', data.user.id).maybeSingle();
+          if (result.error) throw result.error;
+          const target = portalRoleRedirect(host, request.nextUrl.pathname, result.data?.role === 'admin' ? 'admin' : 'customer');
+          if (target) {
+            response = NextResponse.redirect(target, 307);
+            for (const cookie of portalCookies(request.cookies.getAll(), cookieOptions.name!)) changed.push({ name: cookie.name, value: '', options: { ...cookieOptions, maxAge: 0 } });
+          }
+        }
       }
     } catch {
-      response = new NextResponse('Không thể kiểm tra quyền truy cập. Vui lòng thử lại.', { status: 503 });
+      response = new NextResponse('Dịch vụ tài khoản đang bận. Vui lòng thử lại.', { status: 503 });
     }
   }
   if (!response) {

@@ -1,3 +1,4 @@
+import { setSessionCookies } from './support/auth-fixture';
 import { test, expect } from '@playwright/test';
 import { adminId, sessionFor } from './support/auth-fixture';
 test.skip(!process.env.REFACTOR_FIXTURE, 'Synthetic data only.');
@@ -59,7 +60,8 @@ test('Admin saves SKU/price/images without resetting stock and publishes confirm
  const rows=await seed(request), v=rows[0];
  await page.addInitScript(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),sessionFor(adminId));
  await page.route('https://**/*',route=>route.request().resourceType()==='image'?route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"/>'}):route.abort());
- await page.goto('/admin');await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
+ await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000099');
+  await page.goto('/admin');await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
  await page.locator('.admin-sidebar').getByRole('button',{name:'Tồn kho',exact:true}).click();await page.getByRole('combobox',{name:'Chọn sản phẩm'}).selectOption('1');
  const editor=page.locator('.variant-editor').first();await editor.locator('summary').click();
  await editor.getByLabel('SKU duy nhất').fill('ADMIN-UNIQUE');await editor.getByLabel('Giá gốc riêng (VNĐ)',{exact:true}).fill('450000');await editor.getByLabel('Giá khuyến mãi riêng (VNĐ)',{exact:true}).fill('390000');

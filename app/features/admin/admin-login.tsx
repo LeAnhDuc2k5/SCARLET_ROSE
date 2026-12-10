@@ -1,102 +1,46 @@
 'use client';
-
 import './admin.css';
-import { useEffect, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../../components/brand-logo';
-import { supabase, onReadyAuthStateChange } from '../../lib/auth';
-import { adminEntryUrl, adminLoginPath, storefrontUrl } from '../../lib/admin-routing';
-import { getUserRole, googleSignInUrl } from '../account/service';
-import { googleCallbackError } from '../account/oauth';
-import { GoogleSignIn } from '../account/google-sign-in';
-
+import { authReady, supabase } from '../../lib/auth';
+import { adminEntryUrl } from '../../lib/admin-routing';
+import { hasAdminAccess } from './auth-service';
 export default function AdminLogin() {
-  const router = useRouter();
-  const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const [origin, setOrigin] = useState<string>();
-  const store = storefrontUrl(origin);
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let generation = 0;
-    const callbackError = googleCallbackError(new URL(window.location.href));
-    if (callbackError) {
-      setMessage(callbackError.message);
-      window.history.replaceState(window.history.state, '', callbackError.path);
-    }
-    const { data: { subscription } } = onReadyAuthStateChange((_event, session) => {
-      const ticket = ++generation;
-      clearTimeout(timer);
-      if (!session) { setReady(true); return; }
-      setReady(false);
-      timer = setTimeout(() => { void (async () => {
-        const current = () => alive && ticket === generation;
-        try {
-          const { data, error } = await supabase.auth.getUser();
-          if (!current()) return;
-          if (error || data.user?.id !== session.user.id) throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
-          const result = await getUserRole(data.user.id);
-          if (!current()) return;
-          if (result.error) throw new Error('Không thể kiểm tra quyền quản trị. Vui lòng thử lại.');
-          if (result.data?.role !== 'admin') {
-            window.location.replace(storefrontUrl(window.location.origin));
-            return;
-          }
-          router.replace(new URL(adminEntryUrl(window.location.origin)).pathname);
-        } catch (error) {
-          if (current()) setMessage(error instanceof Error ? error.message : 'Không thể đăng nhập lúc này.');
-        } finally { if (alive) { setReady(true); setBusy(false); } }
-      })(); }, 0);
-    });
-    return () => { alive = false; ++generation; clearTimeout(timer); subscription.unsubscribe(); };
-  }, [router]);
-
+  const [busy, setBusy] = useState(false), [visible, setVisible] = useState(false), [message, setMessage] = useState('');
+  const submitting = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    setBusy(true); setMessage('');
+    event.preventDefault(); if (submitting.current) return;
+    const fields = new FormData(event.currentTarget); submitting.current = true; setBusy(true); setMessage('');
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: String(fields.get('email')).trim(), password: String(fields.get('password')),
-      });
+      await authReady;
+      const { error } = await supabase.auth.signInWithPassword({ email: String(fields.get('email') || '').trim(), password: String(fields.get('password') || '') });
       if (error) throw new Error('Email hoặc mật khẩu không đúng. Vui lòng thử lại.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Không thể đăng nhập lúc này.');
-      setBusy(false);
-    }
+      if (!await hasAdminAccess()) {
+        await supabase.auth.signOut({ scope: 'local' });
+        throw new Error('Tài khoản này không được cấp quyền đăng nhập quản trị.');
+      }
+      window.location.replace(new URL(adminEntryUrl(window.location.origin)).pathname);
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Không thể đăng nhập lúc này.'); setBusy(false); }
+    finally { submitting.current = false; }
   }
-  async function google() {
-    setGoogleBusy(true); setMessage('');
-    try {
-      const destination = adminLoginPath(window.location.hostname) as '/login' | '/admin/login';
-      window.location.assign(await googleSignInUrl(window.location.origin, destination));
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Không thể mở Google lúc này.');
-      setGoogleBusy(false);
-    }
-  }
-  const disabled = !ready || busy || googleBusy;
-  return <main className="admin-login-page">
-    <section className="admin-login-card">
-      <BrandLogo />
-      <span className="eyebrow">KHÔNG GIAN QUẢN TRỊ</span>
-      <h1>Đăng nhập quản trị</h1>
-      <p>Dành cho đội ngũ SCARLET ROSE.</p>
-      {!ready && <p role="status">Đang kiểm tra phiên đăng nhập…</p>}
-      {message && <p className="error" role="alert">{message}</p>}
-      <GoogleSignIn register={false} busy={disabled} loading={googleBusy} onClick={() => void google()} />
-      <form onSubmit={event => void submit(event)}>
-        <label>Email<input name="email" type="email" autoComplete="username" required disabled={disabled} /></label>
-        <label>Mật khẩu<input name="password" type="password" autoComplete="current-password" required disabled={disabled} /></label>
-        <button className="solid" type="submit" disabled={disabled}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
-      </form>
-      <a href={store + 'customer/forgot'}>Quên mật khẩu?</a>
-      <a className="admin-login-store" href={store}>← Về cửa hàng</a>
+  return <main className="admin-signin">
+    <section className="admin-signin-story" aria-label="SCARLET ROSE"><BrandLogo variant="light" />
+      <div className="admin-signin-editorial"><span className="eyebrow">SCARLET ROSE · ADMINISTRATION</span><h2>Chăm chút từng<br /><em>chi tiết.</em></h2><p>Một không gian riêng để điều hành cửa hàng,<br className="desktop-only" /> chăm sóc khách hàng và phát triển thương hiệu.</p><span className="admin-signin-rule" /></div>
+      <span className="admin-signin-signature">BESPOKE · MADE JUST FOR YOU</span>
     </section>
+    <section className="admin-signin-panel"><div className="admin-signin-form">
+      <div className="admin-signin-mobile-brand"><BrandLogo /></div>
+      <span className="admin-signin-badge"><ShieldCheck size={15} /> KHÔNG GIAN QUẢN TRỊ</span>
+      <h1>Chào mừng trở lại</h1><p className="admin-signin-intro">Đăng nhập bằng tài khoản quản trị được cấp.</p>
+      <form onSubmit={event => void submit(event)} aria-busy={busy}>
+        <label htmlFor="admin-email">Email quản trị<input id="admin-email" name="email" type="email" autoComplete="username" placeholder="Email được cấp quyền" required disabled={busy} /></label>
+        <label htmlFor="admin-password">Mật khẩu</label><div className="admin-signin-password"><input id="admin-password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password" placeholder="Nhập mật khẩu của bạn" required disabled={busy} /><button type="button" aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={19} /> : <Eye size={19} />}</button></div>
+        {message && <p className="admin-signin-error" role="alert">{message}</p>}
+        <button className="admin-signin-submit" type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập quản trị'}<ArrowRight size={18} /></button>
+      </form>
+      <p className="admin-signin-support">Cần cấp lại mật khẩu? Liên hệ người quản lý tài khoản.</p>
+      <div className="admin-signin-note"><LockKeyhole size={16} /><p>Khu vực nội bộ dành cho đội ngũ SCARLET ROSE.</p></div>
+    </div><span className="admin-signin-copyright">© {new Date().getFullYear()} SCARLET ROSE</span></section>
   </main>;
 }

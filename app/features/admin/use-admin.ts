@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, onReadyAuthStateChange } from '../../lib/auth';
-import { storefrontUrl } from '../../lib/admin-routing';
-import { getUserRole } from '../account/service';
+import { adminLoginPath } from '../../lib/admin-routing';
+import { hasAdminAccess } from './auth-service';
 import type { AdminProduct, Variant } from '../catalog/types';
 import { listCategories } from '../cms/admin-service';
 import type { Category } from '../cms/types';
@@ -12,7 +12,7 @@ import { readProductFields, validateProduct } from './product-validation';
 import { saveAdminProduct, listOrders, listProducts, listProfiles, listStockHistory, listVariants } from './service';
 import type { Profile, StockHistoryEntry } from './types';
 
-export function useAdmin() {
+export function useAdmin(verifiedUserId: string) {
   const [access, setAccess] = useState('loading');
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [variants, setVariants] = useState<Variant[]>([]);
@@ -74,6 +74,7 @@ export function useAdmin() {
     let alive = true;
     let generation = 0;
     let sessionUserId: string | null | undefined;
+    let initial = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     async function verify(userId: string, ticket: number) {
@@ -85,19 +86,14 @@ export function useAdmin() {
         return;
       }
 
-      const { data: role, error: roleError } = await getUserRole(userId);
-      if (!isCurrent()) return;
-      if (roleError) {
-        setAccess('error');
-        return;
-      }
-      if (role?.role !== 'admin') {
-        window.location.replace(storefrontUrl(window.location.origin));
-        setAccess('denied');
-        return;
-      }
-
       try {
+        if (!await hasAdminAccess()) {
+          if (!isCurrent()) return;
+          setAccess('login');
+          window.location.replace(adminLoginPath(window.location.hostname));
+          return;
+        }
+        if (!isCurrent()) return;
         if (window.location.href.endsWith('#')) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
         await load(isCurrent);
         if (isCurrent()) setAccess('allowed');
@@ -114,6 +110,8 @@ export function useAdmin() {
     } = onReadyAuthStateChange((_event, session) => {
       if (!alive) return;
       const userId = session?.user.id ?? null;
+      const serverVerified = initial && userId === verifiedUserId;
+      initial = false;
       // Refocusing a tab and refreshing a token can announce the same session.
       // Keep the current editor mounted until the signed-in identity changes.
       if (userId === sessionUserId) return;
@@ -135,7 +133,11 @@ export function useAdmin() {
       if (userId) {
         // Run Supabase calls after the auth callback releases its session lock.
         timer = setTimeout(() => {
-          if (alive && ticket === generation) void verify(userId, ticket);
+          if (!alive || ticket !== generation) return;
+          if (serverVerified) {
+            const current = () => alive && ticket === generation;
+            void load(current).then(() => { if (current()) setAccess('allowed'); }).catch(error => { if (current()) { setMessage(error instanceof Error ? error.message : String(error)); setAccess('error'); } });
+          } else void verify(userId, ticket);
         }, 0);
       }
     });
@@ -146,7 +148,7 @@ export function useAdmin() {
       clearTimeout(timer);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [verifiedUserId]);
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setMessage('');

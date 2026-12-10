@@ -35,7 +35,7 @@ for (const [pagePath, button, userId] of [
     await page.reload();
     await expect(page.getByRole('banner').getByRole('link',{name:'Tài khoản',exact:true})).toHaveAttribute('href','/customer/account');
     await page.goto('/admin');
-    await expect(page).toHaveURL('http://127.0.0.1:3100/');
+    await expect(page).toHaveURL('http://127.0.0.1:3100/admin/login');
   });
 }
 

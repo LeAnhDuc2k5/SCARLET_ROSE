@@ -8,7 +8,7 @@ const adminId = '00000000-0000-4000-8000-000000000099';
 
 function sessionFor(id: string) {
   const expires = Math.floor(Date.now() / 1000) + 3600;
-  const payload = { sub: id, exp: expires, aud: 'authenticated', role: 'authenticated' };
+  const payload = { sub: id, exp: expires, aud: 'authenticated', role: 'authenticated',session_id:'10000000-0000-4000-8000-'+id.slice(-12),amr:[{method:'password'}] };
   const accessToken = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.fixture`;
   return { access_token: accessToken, refresh_token: 'fixture-refresh-token', token_type: 'bearer', expires_at: expires, expires_in: 3600,
     user: { id, email: 'fixture@example.test', user_metadata: {} } };
@@ -26,10 +26,15 @@ for (const [role, id] of [['customer', customerId], ['admin', adminId]]) {
     await page.route(url => url.pathname === '/auth/v1/token', route => route.fulfill({ json: sessionFor(id) }));
     await submitLogin(page);
     if (role === 'admin') {
+      await expect(page.getByRole('status')).toContainText('Email này dành cho quản trị');
+      await page.goto('/admin/login');
+      await page.getByLabel('Email quản trị',{exact:true}).fill('fixture@example.test');
+      await page.getByLabel('Mật khẩu',{exact:true}).fill('fixture-password');
+      await page.getByRole('button',{name:'Đăng nhập quản trị',exact:true}).click();
       await expect(page).toHaveURL('http://127.0.0.1:3100/admin');
       await expect(page.getByRole('heading', {name:'Tổng quan',exact:true})).toBeVisible();
       await page.goto('/sanpham/1');
-      await expect(page).toHaveURL('http://127.0.0.1:3100/admin');
+      await expect(page.getByRole('banner').getByRole('link',{name:'Tài khoản',exact:true})).toHaveAttribute('href','/customer/login');
     } else {
       await expect(page).toHaveURL('http://127.0.0.1:3100/');
       await expect(page.getByRole('heading', { name: 'NEW ARRIVAL' })).toBeVisible();

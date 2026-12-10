@@ -1,6 +1,5 @@
 export const ADMIN_ORIGIN = 'https://admin.scarletrose.vn';
 export const STOREFRONT_ORIGIN = 'https://scarletrose.vn';
-export const ADMIN_AUTH_STORAGE_KEY = 'scarlet-rose-admin-auth';
 
 export function hostnameOf(host: string): string {
   try {

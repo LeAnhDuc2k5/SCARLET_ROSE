@@ -36,15 +36,16 @@ test('fixture enforces cart ownership for pending writes during an account switc
 
 test('customer role cannot enter admin or load its product and stock queries', async ({ page, request }) => {
   const uniqueCustomer = '00000000-0000-4000-8000-000000000003';
-  await signIn(page, uniqueCustomer);
+  await setSessionCookies(page.context(),uniqueCustomer,'http://127.0.0.1:3100','admin');
   await page.goto('/admin');
-  await expect(page).toHaveURL('http://127.0.0.1:3100/');
+  await expect(page).toHaveURL('http://127.0.0.1:3100/admin/login');
   const entries: { uid?: string; path: string }[] = await (await request.get('http://127.0.0.1:3101/__requests')).json();
   expect(entries.filter(entry => entry.uid === uniqueCustomer && ['/rest/v1/products', '/rest/v1/product_variants'].includes(entry.path))).toEqual([]);
 });
 
 test('admin can read all existing feature tabs with fixture data', async ({ page }) => {
   await signIn(page, adminId);
+  await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000099');
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   for (const [button, heading] of [

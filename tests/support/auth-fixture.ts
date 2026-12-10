@@ -3,18 +3,19 @@ import { createChunks, stringToBase64URL } from '@supabase/ssr';
 import { AUTH_COOKIE_NAME, authCookieOptions } from '../../app/lib/auth-cookies';
 export const adminId='00000000-0000-4000-8000-000000000099';
 export const customerId='00000000-0000-4000-8000-000000000001';
-export function sessionFor(id:string){
+export function sessionFor(id:string,method='password'){
  const exp=Math.floor(Date.now()/1000)+3600;
- return {access_token:Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:id,exp,aud:'authenticated',role:'authenticated'})).toString('base64url')+'.fixture',refresh_token:'fixture-refresh-token',token_type:'bearer',expires_at:exp,expires_in:3600,user:{id,email:'fixture@example.test',user_metadata:{}}};
+ return {access_token:Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:id,exp,aud:'authenticated',role:'authenticated',session_id:'10000000-0000-4000-8000-'+id.slice(-12),amr:[{method}]} )).toString('base64url')+'.fixture',refresh_token:'fixture-refresh-token',token_type:'bearer',expires_at:exp,expires_in:3600,user:{id,email:'fixture@example.test',user_metadata:{}}};
 }
-export function sessionChunks(session:ReturnType<typeof sessionFor>){return createChunks(AUTH_COOKIE_NAME,'base64-'+stringToBase64URL(JSON.stringify(session)));}
-export async function setSessionCookies(context:BrowserContext,id:string,origin='http://127.0.0.1:3100'){
- const url=new URL(origin), options=authCookieOptions(url.hostname);
+export function sessionChunks(session:ReturnType<typeof sessionFor>,name=AUTH_COOKIE_NAME){return createChunks(name,'base64-'+stringToBase64URL(JSON.stringify(session)));}
+export async function setSessionCookies(context:BrowserContext,id:string,origin='http://127.0.0.1:3100',portal?:'admin'|'store'){
+ const url=new URL(origin), options=authCookieOptions(url.hostname,portal==='store'?'':portal==='admin'||id===adminId?'/admin':url.pathname);
  await context.clearCookies();
- await context.addCookies(sessionChunks(sessionFor(id)).map(cookie=>({...cookie,domain:options.domain||url.hostname,path:'/',secure:Boolean(options.secure),sameSite:'Lax' as const,expires:Math.floor(Date.now()/1000)+3600})));
+ await context.addCookies(sessionChunks(sessionFor(id),options.name).map(cookie=>({...cookie,domain:options.domain||url.hostname,path:'/',secure:Boolean(options.secure),sameSite:'Lax' as const,expires:Math.floor(Date.now()/1000)+3600})));
 }
 export async function readSessionCookies(page:Page){
- const cookies=(await page.context().cookies(page.url())).filter(c=>c.name===AUTH_COOKIE_NAME||c.name.startsWith(AUTH_COOKIE_NAME+'.')).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ const location=new URL(page.url()),name=authCookieOptions(location.hostname,location.pathname).name!;
+ const cookies=(await page.context().cookies(page.url())).filter(c=>c.name===name||c.name.startsWith(name+'.')).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
  const text=cookies.map(c=>c.value).join('');
  return text?JSON.parse(text.startsWith('base64-')?Buffer.from(text.slice(7),'base64url').toString('utf8'):text):null;
 }

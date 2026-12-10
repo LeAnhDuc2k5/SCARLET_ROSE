@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getAddresses, getProfile, getUserRole, googleSignInUrl, loginAccount, registerAccount, requestPasswordReset, updatePassword } from './service';
-import { adminEntryUrl } from '../../lib/admin-routing';
+import { supabase } from '../../lib/auth';
 import { verifiedAccountRole } from './service';
 import { googleCallbackError } from './oauth';
 import type { Address } from './types';
@@ -36,10 +36,15 @@ export function useAccount(path: string, session: Session | null) {
     setAddresses([]);
     setRole('customer');
     if (uid && path === '/customer/login') {
-      void verifiedAccountRole(uid).then(role => {
+      void verifiedAccountRole(uid).then(async role => {
         if (!live) return;
         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-        window.location.replace(role === 'admin' ? adminEntryUrl(window.location.origin) : '/');
+        if (role === 'admin') {
+          setMessage('Email này dành cho quản trị. Vui lòng đăng nhập tại trang quản trị bằng mật khẩu được cấp.');
+          await supabase.auth.signOut({ scope: 'local' });
+          return;
+        }
+        window.location.replace('/');
       }).catch(error => { if (live) setMessage(error.message); });
       return () => { live = false; };
     }

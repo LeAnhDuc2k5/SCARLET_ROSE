@@ -15,6 +15,7 @@ test.beforeEach(async ({ page, request }) => {
     if (route.request().resourceType() === 'image') await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#ecedf0"/><path d="M150 90h100l60 65-35 45-25-25 45 320H105l45-320-25 25-35-45z" fill="#9ca7b9"/></svg>' });
     else await route.abort();
   });
+  await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000099');
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
 });
@@ -142,10 +143,10 @@ test('upload JPEG over 15 MB is optimized; video upload and file errors stay rev
 });
 async function announceSession(page: Page, event: string, userId?: string) {
   const session = event === 'SIGNED_OUT' ? null : sessionFor(userId || adminId);
-  if (session) await setSessionCookies(page.context(), session.user.id, new URL(page.url()).origin);
+  if (session) await setSessionCookies(page.context(), session.user.id, new URL(page.url()).origin,'admin');
   else await page.context().clearCookies();
   await page.evaluate(async message => {
-    const channel = new BroadcastChannel('scarlet-rose-auth');
+    const channel = new BroadcastChannel('scarlet-rose-admin-session');
     channel.postMessage(message);
     await new Promise(resolve => setTimeout(resolve, 100));
     channel.close();
@@ -158,7 +159,7 @@ test('refocusing admin and repeated session events preserve the unsaved editor',
   await page.getByLabel('Tên sản phẩm').fill('Bản nháp giữ nguyên khi chuyển tab');
   await page.getByLabel('Giá gốc').fill('1234567');
   const before = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string }[];
-  const roleChecks = before.filter(entry => entry.path === '/rest/v1/user_roles').length;
+  const roleChecks = before.filter(entry => entry.path === '/rest/v1/rpc/admin_access').length;
   const otherTab = await context.newPage();
   await otherTab.bringToFront();
   await page.bringToFront();
@@ -169,7 +170,7 @@ test('refocusing admin and repeated session events preserve the unsaved editor',
   await expect(page.getByLabel('Giá gốc')).toHaveValue('1234567');
   await expect(page.getByText('Có thay đổi chưa lưu')).toBeVisible();
   const after = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string }[];
-  expect(after.filter(entry => entry.path === '/rest/v1/user_roles')).toHaveLength(roleChecks);
+  expect(after.filter(entry => entry.path === '/rest/v1/rpc/admin_access')).toHaveLength(roleChecks);
 });
 
 test('admin signed out in another tab immediately loses access', async ({ page }) => {
@@ -177,14 +178,15 @@ test('admin signed out in another tab immediately loses access', async ({ page }
   await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).first().click();
   await page.getByLabel('Tên sản phẩm').fill('Bản nháp của admin');
   await announceSession(page, 'SIGNED_OUT');
-  await expect(page.getByText('Vui lòng đăng nhập.', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL('http://127.0.0.1:3100/admin/login');
+  await expect(page.getByRole('heading',{name:'Chào mừng trở lại'})).toBeVisible();
   await expect(page.locator('.admin-shell')).toHaveCount(0);
   await expect(page.getByLabel('Tên sản phẩm')).toHaveCount(0);
 });
 
 test('switching accounts rechecks access and blocks a customer', async ({ page, request }) => {
   await announceSession(page, 'SIGNED_IN', '00000000-0000-4000-8000-000000000001');
-  await expect(page).toHaveURL('http://127.0.0.1:3100/');
+  await expect(page).toHaveURL('http://127.0.0.1:3100/admin/login');
   await expect(page.locator('.admin-shell')).toHaveCount(0);
   const entries = (await (await request.get('http://127.0.0.1:3101/__requests')).json()) as { path: string; uid?: string }[];
   expect(entries.filter(entry => entry.uid?.endsWith('0001') && ['/rest/v1/products', '/rest/v1/product_variants'].includes(entry.path))).toEqual([]);

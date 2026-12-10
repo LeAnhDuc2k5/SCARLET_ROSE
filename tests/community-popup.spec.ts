@@ -1,3 +1,4 @@
+import { setSessionCookies } from './support/auth-fixture';
 import { expect, test, type Page } from '@playwright/test';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Only uses isolated email and coupon fixtures.');
@@ -96,6 +97,7 @@ test('admin can see opted-in email, export it and stop newsletters',async({page,
     const token=btoa('{"alg":"HS256","typ":"JWT"}')+'.'+btoa(JSON.stringify({sub:id,exp:expires,aud:'authenticated',role:'authenticated'}))+'.fixture';
     localStorage.setItem('sb-127-auth-token',JSON.stringify({access_token:token,refresh_token:'fixture-refresh-token',token_type:'bearer',expires_at:expires,expires_in:3600,user:{id,email:'fixture@example.test',user_metadata:{}}}));
   });
+  await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000099');
   await page.goto('/admin');
   await page.getByRole('button',{name:'Cộng đồng & email',exact:true}).click();
   await expect(page.getByRole('cell',{name:'member@example.test',exact:true})).toBeVisible();

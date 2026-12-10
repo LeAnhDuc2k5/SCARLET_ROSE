@@ -1,23 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readSessionCookies } from './support/auth-fixture';
+import { readSessionCookies, sessionFor } from './support/auth-fixture';
 
 test.skip(!process.env.REFACTOR_FIXTURE, 'Uses an isolated backend, never production auth.');
 const origin = 'http://admin.localhost:3100';
 const adminId = '00000000-0000-4000-8000-000000000099';
 const customerId = '00000000-0000-4000-8000-000000000001';
-function sessionFor(id: string) {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const access_token = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url') + '.'
-    + Buffer.from(JSON.stringify({sub:id,exp,aud:'authenticated',role:'authenticated'})).toString('base64url') + '.fixture';
-  return { access_token,refresh_token:'fixture-refresh-token',token_type:'bearer',expires_at:exp,expires_in:3600,
-    user:{id,email:'fixture@example.test',user_metadata:{}} };
-}
 async function login(page: Page, id: string) {
   await page.route(url => url.pathname === '/auth/v1/token', route => route.fulfill({json:sessionFor(id)}));
   await page.goto(origin + '/login');
-  await page.getByLabel('Email', {exact:true}).fill('fixture@example.test');
+  await page.getByLabel('Email quản trị', {exact:true}).fill('fixture@example.test');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('fixture-password');
-  await page.getByRole('button', {name:'Đăng nhập',exact:true}).click();
+  await page.getByRole('button', {name:'Đăng nhập quản trị',exact:true}).click();
 }
 
 test.beforeEach(async ({ page, request }) => {
@@ -35,9 +28,11 @@ test('main domain denies internal admin routes, including a forged forwarded hos
       expect(await response.text()).not.toContain('admin-shell');
     }
   }
-  const root = await request.get('http://127.0.0.1:3100/', {headers:{host:'admin.scarletrose.vn'}});
+  const entry = await request.get('http://127.0.0.1:3100/', {headers:{host:'admin.scarletrose.vn'},maxRedirects:0});
+  expect(entry.status()).toBe(307);expect(entry.headers().location).toContain('/login');
+  const root = await request.get('http://127.0.0.1:3100/login', {headers:{host:'admin.scarletrose.vn'}});
   expect(root.ok()).toBeTruthy();
-  expect(await root.text()).toContain('SCARLET ROSE · ADMIN');
+  expect(await root.text()).toContain('Chào mừng trở lại');
   expect(root.headers()['cache-control']).toContain('no-store');
   expect(root.headers()['x-robots-tag']).toContain('noindex');
   expect(root.headers()['set-cookie']).toBeUndefined();
@@ -51,9 +46,9 @@ test('main domain denies internal admin routes, including a forged forwarded hos
 test('admin root opens its own login and excludes storefront pages', async ({ page, request }, info) => {
   await page.goto(origin + '/');
   await expect(page).toHaveURL(origin + '/login');
-  await expect(page.getByRole('heading',{name:'Đăng nhập quản trị',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Đăng nhập',exact:true})).toBeEnabled();
-  await expect(page.getByRole('link',{name:'← Về cửa hàng'})).toHaveAttribute('href','http://localhost:3100/');
+  await expect(page.getByRole('heading',{name:'Chào mừng trở lại',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Đăng nhập quản trị',exact:true})).toBeEnabled();
+  await expect(page.getByRole('link',{name:'← Về cửa hàng'})).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
   await page.screenshot({path:info.outputPath('admin-login.png'),fullPage:true});
   for(const path of ['/customer/register','/customer/account','/sanpham/1','/api/admin','/sitemap.xml']) {
@@ -82,10 +77,11 @@ test('admin login persists on its origin, calls Supabase directly and logs out o
 
 test('customer accounts cannot enter the admin dashboard',async({page})=>{
   await login(page,customerId);
-  await expect(page).toHaveURL('http://localhost:3100/');
+  await expect(page).toHaveURL(origin+'/login');
+  await expect(page.locator('.admin-signin-error')).toContainText('không được cấp quyền');
   await expect(page.locator('.admin-shell')).toHaveCount(0);
   await page.goto(origin + '/');
-  await expect(page).toHaveURL('http://localhost:3100/');
+  await expect(page).toHaveURL(origin+'/login');
 });
 
 test('local development does not share host-only cookies between loopback aliases',async({page})=>{
@@ -94,27 +90,18 @@ test('local development does not share host-only cookies between loopback aliase
   await page.evaluate(session=>localStorage.setItem('sb-127-auth-token',JSON.stringify(session)),session);
   await page.goto(origin + '/');
   await expect(page).toHaveURL(origin + '/login');
-  await expect(page.getByRole('button',{name:'Đăng nhập',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Đăng nhập quản trị',exact:true})).toBeEnabled();
   expect(await page.evaluate(()=>localStorage.getItem('scarlet-rose-admin-auth'))).toBeNull();
 });
 
-test('Google admin callback returns to the admin origin and checks its role',async({page})=>{
-  await page.route(url=>url.pathname==='/auth/v1/token',route=>route.fulfill({json:sessionFor(adminId)}));
-  await page.route(url=>url.pathname==='/auth/v1/authorize',async route=>{
-    const url=new URL(route.request().url());
-    expect(url.searchParams.get('redirect_to')).toBe(origin+'/login');
-    const callback=new URL(url.searchParams.get('redirect_to')!);
-    callback.searchParams.set('code','fixture-admin-code');
-    await route.fulfill({status:302,headers:{location:callback.href}});
-  });
-  await page.goto(origin+'/login');
-  await page.getByRole('button',{name:'Đăng nhập bằng Google',exact:true}).click();
-  await expect(page).toHaveURL(origin+'/');
-  await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
+test('Admin ignores legacy Google callbacks and never offers Google sign-in',async({page})=>{
+  let exchanges=0;await page.route(url=>url.pathname==='/auth/v1/token',route=>{exchanges++;return route.abort();});
+  await page.goto(origin+'/login?code=fixture-old-google-code');
+  await expect(page).toHaveURL(origin+'/login');
+  await expect(page.getByRole('button',{name:'Đăng nhập bằng Google',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Đăng nhập quản trị',exact:true})).toBeEnabled();
+  expect(exchanges).toBe(0);
 });
-
 
 test('customer logout ends the current session without revoking other devices',async({page})=>{
   await page.route(url=>url.pathname==='/auth/v1/token',route=>route.fulfill({json:sessionFor(customerId)}));

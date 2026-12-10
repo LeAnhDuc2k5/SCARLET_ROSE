@@ -2,13 +2,12 @@
 
 import './admin.css';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Boxes, CircleHelp, LayoutDashboard, LogOut, Package, Plus, RefreshCw, Settings2, ShoppingBag, Users, History, Image } from 'lucide-react';
 import { BrandLogo } from '../../components/brand-logo';
 import { supabase } from '../../lib/auth';
-import { adminLoginPath, isAdminHostname, storefrontUrl } from '../../lib/admin-routing';
+import { adminLoginPath } from '../../lib/admin-routing';
 import { localDateTime as localDate } from '../../lib/format';
 import { CommunityAdmin } from '../community/community-admin';
 import CMSAdmin from '../cms/cms-admin';
@@ -34,20 +33,20 @@ const navigation = [
   { key: 'commerce', label: 'Vận chuyển & ưu đãi', icon: Settings2, description: 'Cấu hình vận chuyển và mã ưu đãi hiện tại.' },
 ];
 
-export default function Admin() {
+export default function Admin({ verifiedUserId }: { verifiedUserId: string }) {
   const { access, products, variants, profiles, tab, editing, message, busy, selected, setSelected, orders,
-    orderSelected, setOrderSelected, history, categories, editorKey, setEditorDirty, navigate, openEditor, run, save } = useAdmin();
+    orderSelected, setOrderSelected, history, categories, editorKey, setEditorDirty, navigate, openEditor, run, save } = useAdmin(verifiedUserId);
 
   const [origin, setOrigin] = useState<string>();
   const router = useRouter();
   useEffect(() => { setOrigin(window.location.origin); }, []);
   useEffect(() => {
-    if (access === 'login' && isAdminHostname(window.location.hostname)) router.replace('/login');
+    if (access === 'login') router.replace(adminLoginPath(window.location.hostname));
   }, [access, router]);
-  const storeUrl = storefrontUrl(origin);
   const loginPath = adminLoginPath(origin ? new URL(origin).hostname : '');
 
-  if (access !== 'allowed') return <main className="admin-gate"><BrandLogo /><h1>SCARLET ROSE · ADMIN</h1><p>{access === 'loading' ? 'Đang xác minh quyền truy cập…' : access === 'login' ? 'Vui lòng đăng nhập.' : access === 'denied' ? 'Tài khoản không có quyền quản trị.' : 'Không thể xác minh quyền hoặc tải dữ liệu.'}</p>{message && <p className="error">{message}</p>}<div className="narrow-actions"><Link className="solid" href={loginPath}>Đăng nhập quản trị</Link><Link className="outline" href={storeUrl}>Trang chủ</Link></div></main>;
+  if (access === 'loading' || access === 'login') return null;
+  if (access !== 'allowed') return <main className="admin-gate"><BrandLogo /><h1>Không thể tải khu vực quản trị</h1><p>{message || 'Vui lòng đăng nhập lại hoặc thử tải lại trang.'}</p><a className="solid" href={loginPath}>Đăng nhập quản trị</a></main>;
 
   const titles: Record<string, string> = { dashboard: 'Tổng quan', community: 'Cộng đồng & email', products: 'Quản lý sản phẩm', inventory: 'Quản lý tồn kho', customers: 'Hồ sơ khách hàng', orders: 'Quản lý đơn hàng', history: 'Lịch sử tồn kho', cms: 'Quản lý nội dung', commerce: 'Vận chuyển & ưu đãi', edit: editing?.id ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm' };
   return <main className="admin-shell admin-workspace">

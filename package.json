@@ -13,7 +13,8 @@
     "test:unit": "node --require ./tests/support/register-typescript.cjs --test tests/unit/domain.test.cjs tests/unit/seo.test.cjs tests/unit/variants-policies.test.cjs",
     "test:e2e:fixture": "playwright test --config=playwright.fixture.config.ts",
     "lint": "eslint app middleware.ts next.config.ts",
-    "test:variants-db": "node tests/variant-database.cjs"
+    "test:variants-db": "node tests/variant-database.cjs",
+    "test:admin-auth-db": "node tests/admin-auth-database.cjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.1",
