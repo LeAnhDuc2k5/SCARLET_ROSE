@@ -42,7 +42,7 @@ test('JSON-LD script injection is escaped while the original text survives JSON 
 test('canonical, social metadata and breadcrumb identifiers share the same official URLs',()=>{
  const metadata=publicMetadata('/sanpham/41',[product],cms,origin);
  assert.equal(metadata.alternates.canonical,origin+'/sanpham/41');assert.equal(metadata.openGraph.url,metadata.alternates.canonical);assert.equal(metadata.twitter.card,'summary_large_image');
- assert.equal(metadata.openGraph.images[0].url,origin+'/images/ao.jpg');assert.equal(metadata.twitter.images[0],origin+'/images/ao.jpg');
+ assert.equal(metadata.openGraph.images[0].url,origin+'/images/ao.jpg');assert.equal(metadata.twitter.images[0].url,origin+'/images/ao.jpg');
  const graph=pageSchema('/sanpham/41',[product],cms,origin)['@graph'];
  assert.deepEqual(graph.find(node=>node['@type']==='BreadcrumbList').itemListElement.map(item=>item.position),[1,2,3,4]);
  assert.ok(graph.some(node=>node['@type']==='Organization'));assert.ok(graph.some(node=>node['@type']==='WebSite'));
@@ -59,4 +59,23 @@ test('private and nonexistent routes have no ecommerce markup and stay out of th
  assert.ok(paths.includes('/lookbook/beyond-effortless'));assert.equal(paths.some(path=>path.includes('customer')||path.includes('admin')),false);
  assert.equal(sitemapPaths([],cms).includes('/sanpham/41'),false);
  assert.equal(new Set(paths).size,paths.length);
+});
+
+const {HOME_TITLE,HOME_DESCRIPTION,SOCIAL_IMAGE}=require('../../app/features/seo/branding.ts');
+test('official homepage copy overrides CMS banners/about and stays synchronized across cards',()=>{
+ const changed={...cms,settings:{...cms.settings,about:'Outdated description'},content:[{kind:'banner',image_url:'https://example.test/unrelated-banner.webp'}]};
+ const data=publicMetadata('/',[product],changed,origin);
+ assert.equal(data.title.absolute,HOME_TITLE);assert.equal(data.description,HOME_DESCRIPTION);
+ for(const card of [data.openGraph,data.twitter]){assert.equal(card.title,HOME_TITLE);assert.equal(card.description,HOME_DESCRIPTION);assert.equal(card.images.length,1);assert.equal(card.images[0].url,origin+SOCIAL_IMAGE.path);}
+ assert.equal(new URL(data.openGraph.url).href,origin+'/');assert.equal(data.alternates.canonical,origin+'/');assert.equal(data.openGraph.locale,'vi_VN');assert.equal(data.openGraph.siteName,'SCARLET ROSE');
+ assert.deepEqual([data.openGraph.images[0].width,data.openGraph.images[0].height],[1200,630]);assert.equal(data.openGraph.images[0].type,'image/png');
+});
+test('categories have distinct copy and products use only their real primary image for social cards',()=>{
+ const names=['/danh-muc/nu','/danh-muc/nu/new','/danh-muc/nu/sale','/danh-muc/nu/ao'];
+ const entries=names.map(path=>publicMetadata(path,[product],cms,origin));
+ assert.equal(new Set(entries.map(x=>x.description)).size,names.length);
+ entries.forEach((x,i)=>{assert.equal(x.alternates.canonical,origin+names[i]);assert.equal(x.openGraph.url,origin+names[i]);assert.equal(x.openGraph.title,x.title+' | SCARLET ROSE');assert.equal(x.twitter.title,x.openGraph.title);});
+ const data=publicMetadata('/sanpham/41',[{...product,images:['/images/a.jpg','/images/b.jpg']}],cms,origin);
+ assert.equal(data.description,product.description);assert.equal(data.openGraph.title,'Áo lụa | SCARLET ROSE');assert.equal(data.openGraph.images.length,1);assert.equal(data.openGraph.images[0].url,origin+'/images/a.jpg');assert.equal(data.twitter.images.length,1);assert.equal(data.openGraph.images[0].width,undefined);
+ const fallback=publicMetadata('/sanpham/41',[{...product,images:[]}],cms,origin);assert.equal(fallback.openGraph.images[0].url,origin+SOCIAL_IMAGE.path);
 });

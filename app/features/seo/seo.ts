@@ -7,7 +7,7 @@ import { colorName } from '../catalog/colors';
 import type { Product } from '../catalog/types';
 import { STORE_CONTACT, articles, collections, policies } from '../cms/content';
 import type { CMS } from '../cms/types';
-import { banners } from '../cms/media';
+import { HOME_TITLE, HOME_DESCRIPTION, SOCIAL_IMAGE } from './branding';
 import { LEGAL_PAGES, isLegalPath } from '../legal/pages';
 import { isAllowedRoutePattern, isKnownRoute } from '../storefront/routes';
 
@@ -180,16 +180,28 @@ export function publicMetadata(path: string, products: Product[], cms: CMS, orig
   const content = cms.content.find(item => path === (item.kind === 'collection' ? '/lookbook/' : '/lifestyle/') + item.slug);
   const article = articles.find(item => path === '/lifestyle/' + item.slug);
   const collection = collections.find(item => path === '/lookbook/' + item.slug);
-  const description = compactText(product?.description || (isLegalPath(path) ? LEGAL_PAGES[path].description : content?.body || article?.body || collection?.description || (path === '/' || path === '/about' ? cms.settings.about : ''))) || (product ? product.name : publicPageTitle(path, cms) + ' tại ' + BRAND + '.');
+  const category = cms.categories.find(item => path === '/danh-muc/nu/' + item.slug);
+  const categoryDescriptions: Record<string, string> = {
+    '/danh-muc/nu': 'Khám phá thời trang nữ cao cấp từ SCARLET ROSE. Thiết kế dành riêng cho phái đẹp, tôn vinh nét quý phái.',
+    '/danh-muc/nu/new': 'Khám phá các thiết kế mới trong bộ sưu tập thời trang nữ của SCARLET ROSE.',
+    '/danh-muc/nu/sale': 'Khám phá các thiết kế thời trang nữ đang có ưu đãi tại SCARLET ROSE.',
+  };
+  const categoryDescription = categoryDescriptions[path] || (category ? 'Khám phá bộ sưu tập ' + category.name + ' của SCARLET ROSE. Thiết kế dành riêng cho phái đẹp, tôn vinh nét quý phái.' : '');
+  const description = path === '/' ? HOME_DESCRIPTION : compactText(product?.description || categoryDescription || (isLegalPath(path) ? LEGAL_PAGES[path].description : content?.body || article?.body || collection?.description || (path === '/about' ? cms.settings.about : ''))) || (product ? product.name : publicPageTitle(path, cms) + ' tại ' + BRAND + '.');
   const title = product?.name || publicPageTitle(path, cms);
-  const images = origin ? (product ? productImages(product, origin) : [absoluteImage(content?.image_url || cms.content.find(item => item.kind === 'banner')?.image_url, origin) || origin + banners[0]]) : [];
-  const metadata: Metadata = { title: path === '/' ? { absolute: 'SCARLET ROSE | Thời trang nữ' } : title, description };
+  const socialTitle = path === '/' ? HOME_TITLE : title + ' | ' + BRAND;
+  const metadata: Metadata = { title: path === '/' ? { absolute: HOME_TITLE } : title, description };
   if (!origin) return { ...metadata, robots: { index: false, follow: false } };
+  const canonical = origin + (path === '/' ? '/' : path);
+  const specificImages = product ? productImages(product, origin) : [absoluteImage(content?.image_url, origin)].filter((image): image is string => Boolean(image));
+  // Product photos retain their actual URLs and proportions; never label them as 1200 × 630.
+  // The local brand card is stable, public, and independent of CMS banner changes.
+  const images = specificImages.length ? specificImages.slice(0, 1).map(url => ({ url, alt: title })) : [{ url: origin + SOCIAL_IMAGE.path, width: SOCIAL_IMAGE.width, height: SOCIAL_IMAGE.height, type: 'image/png', alt: SOCIAL_IMAGE.alt }];
   return {
-    ...metadata, alternates: { canonical: origin + (path === '/' ? '/' : path) },
+    ...metadata, alternates: { canonical },
     robots: { index: true, follow: true, 'max-image-preview': 'large' },
-    openGraph: { type: 'website', locale: 'vi_VN', siteName: BRAND, title, description, url: origin + path, ...(images.length ? { images: images.map(url => ({ url, alt: title })) } : {}) },
-    twitter: { card: images.length ? 'summary_large_image' : 'summary', title, description, ...(images.length ? { images } : {}) },
+    openGraph: { type: 'website', locale: 'vi_VN', siteName: BRAND, title: socialTitle, description, url: canonical, images },
+    twitter: { card: 'summary_large_image', title: socialTitle, description, images: images.map(image => ({ url: image.url, alt: image.alt })) },
   };
 }
 
