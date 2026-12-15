@@ -19,3 +19,7 @@ export const cartSubtotal = (lines: CartLine[], products: Product[]) => lines
     const price = product ? variantProduct(product, line.size, line.color).price : 0;
     return total + price * line.qty;
   }, 0);
+
+/** Wishlist ids of products in the catalog (display only; the stored wishlist is left as it is). */
+export const visibleWishlist = (ids: readonly number[], products: Product[]): number[] =>
+  ids.filter(id => products.some(product => product.id === id));

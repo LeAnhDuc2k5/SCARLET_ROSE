@@ -1,5 +1,7 @@
 import { supabase } from '../../lib/auth';
 import type { Coupon } from './types';
+import type { CartLine } from '../cart/types';
+import { parseVoucherRuleResult } from './voucher-rules';
 
 export function listCoupons() {
   return supabase.from('coupons').select('*').order('code');
@@ -32,4 +34,13 @@ export function setCouponActive(code: string, active: boolean) {
     .eq('code', code)
     .select('code')
     .single();
+}
+
+// Preview only. It neither reserves usage nor replaces quote_checkout/place_order.
+export async function validateVoucherRules(code: string, lines: CartLine[]) {
+  let response;
+  try { response = await supabase.rpc('validate_voucher_rules', { p_code: code.trim(), p_lines: lines }); }
+  catch { throw new Error('Không thể kiểm tra mã ưu đãi lúc này.'); }
+  if (response.error) throw new Error('Không thể kiểm tra mã ưu đãi lúc này.');
+  return parseVoucherRuleResult(response.data);
 }

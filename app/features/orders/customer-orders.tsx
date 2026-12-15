@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { signedInUid } from '../../lib/auth';
+import { checkoutAttempts, displayedNotice } from '../checkout/request-lifecycle';
 import { money } from '../../lib/format';
 import { statusLabels } from './constants';
 import { OrderDetails } from './order-details';
@@ -15,7 +18,18 @@ export default function CustomerOrders({
   path: string;
   ready: boolean;
 }) {
-  const { rows, state } = useCustomerOrders(uid);
+  const { rows, state, readFor } = useCustomerOrders(uid);
+  const id = path.startsWith('/donhang/') ? path.split('/').pop() || null : null;
+  // Order notices (orders placed while their checkout was not shown) end once this page displayed the
+  // order to its own signed-in account; see displayedNotice. Idempotent; touches no request or cart state.
+  const notices = useSyncExternalStore(checkoutAttempts.subscribe, () => checkoutAttempts.noticesFor(uid), () => checkoutAttempts.noticesFor(undefined));
+  const shownOrder = useRef<HTMLElement | null>(null);
+  const acknowledged = ready ? displayedNotice({ uid, observedUid: signedInUid(), routeOrder: id, state, readFor, rows, notices }) : null;
+  useEffect(() => {
+    // After commit: the order's details are in the document and the session is still its owner.
+    if (!uid || !acknowledged || !shownOrder.current?.isConnected || signedInUid() !== uid) return;
+    checkoutAttempts.clearNotices(uid, [acknowledged]);
+  }, [uid, acknowledged]);
 
   if (!ready) return null;
 
@@ -33,7 +47,6 @@ export default function CustomerOrders({
     );
   }
 
-  const id = path.startsWith('/donhang/') ? path.split('/').pop() : null;
   const shown = id ? rows.filter((r) => r.id === id) : rows;
 
   return (
@@ -49,7 +62,7 @@ export default function CustomerOrders({
         <p>Không tìm thấy đơn hàng.</p>
       ) : (
         shown.map((o) => (
-          <article key={o.id}>
+          <article key={o.id} ref={id ? shownOrder : undefined}>
             {id ? (
               <OrderDetails order={o} />
             ) : (

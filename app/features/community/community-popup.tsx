@@ -1,9 +1,11 @@
 'use client';
 
 import './community-popup.css';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type FormEvent } from 'react';
 import { Check, Copy, X, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '../../components/brand-logo';
+import { onReadyAuthStateChange } from '../../lib/auth';
 import { STORE_CONTACT } from '../cms/content';
 import { subscribeCommunity, type CommunityOffer } from './service';
 
@@ -14,11 +16,25 @@ type Props = { open: boolean; setOpen: Dispatch<SetStateAction<boolean>>; eligib
 export function CommunityPopup({ open, setOpen, eligible, blocked }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const shown = useRef(false);
+  const authEpoch = useRef(0);
+  const identity = useRef<string | null>(null);
   const [offer, setOffer] = useState<CommunityOffer | null>(null);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const invalidate = () => { authEpoch.current++; };
+    const { data } = onReadyAuthStateChange((_event, session) => {
+      const next = session?.user ? session.user.id + ':' + session.user.email : '';
+      if (identity.current === next) return;
+      identity.current = next;
+      authEpoch.current++;
+      setOffer(null); setCopied(false); setBusy(false); setError(''); setVerificationRequired(false);
+    });
+    return () => { invalidate(); data.subscription.unsubscribe(); };
+  }, []);
   useEffect(() => {
     if (!eligible || blocked || shown.current) return;
     try { if (sessionStorage.getItem(DISMISSED) || localStorage.getItem(JOINED)) return; } catch { /* Still allow dismissal in memory. */ }
@@ -44,13 +60,20 @@ export function CommunityPopup({ open, setOpen, eligible, blocked }: Props) {
     if (busy) return;
     const fields = new FormData(event.currentTarget);
     if (fields.get('website')) { setError('Không thể đăng ký lúc này. Vui lòng thử lại.'); return; }
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setVerificationRequired(false);
+    const epoch = authEpoch.current;
     try {
       const result = await subscribeCommunity(email, fields.get('consent') === 'on');
+      if (epoch !== authEpoch.current) return;
+      if ('status' in result) {
+        setVerificationRequired(result.status === 'verification_required');
+        setError(result.status === 'verification_required' ? 'Vui lòng đăng nhập bằng tài khoản đã xác thực và dùng email của tài khoản để nhận ưu đãi.' : 'Vui lòng đồng ý nhận tin để nhận ưu đãi mới.');
+        return;
+      }
       setOffer(result);
       try { localStorage.setItem(JOINED, '1'); } catch { /* The offer remains visible without storage. */ }
-    } catch (error) { setError(error instanceof Error ? error.message : 'Không thể kết nối. Vui lòng thử lại.'); }
-    finally { setBusy(false); }
+    } catch (error) { if (epoch === authEpoch.current) setError(error instanceof Error ? error.message : 'Không thể kết nối. Vui lòng thử lại.'); }
+    finally { if (epoch === authEpoch.current) setBusy(false); }
   }
   async function copy() {
     if (!offer) return;
@@ -86,7 +109,7 @@ export function CommunityPopup({ open, setOpen, eligible, blocked }: Props) {
         </> : <>
           <span className="community-eyebrow">MỘT LỜI CHÀO, MỘT ĐẶC QUYỀN</span>
           <h2 id="community-title">Hãy tham gia cộng đồng của chúng tôi để được giảm giá <em>5%</em></h2>
-          <p id="community-description">Đăng ký email để nhận ưu đãi riêng và những câu chuyện thời trang từ SCARLET ROSE.</p>
+          <p id="community-description">Dùng email tài khoản đã xác thực để nhận ưu đãi riêng và những câu chuyện thời trang từ SCARLET ROSE.</p>
           <ul className="community-benefits"><li><Check size={15} /> Ưu đãi chào mừng dành riêng cho bạn</li><li><Check size={15} /> Cập nhật bộ sưu tập và chương trình mới</li></ul>
           <form onSubmit={event => void submit(event)}>
             <label className="community-email-label" htmlFor="community-email">Email nhận tin</label>
@@ -94,6 +117,7 @@ export function CommunityPopup({ open, setOpen, eligible, blocked }: Props) {
             <div className="community-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
             <label className="community-consent"><input type="checkbox" name="consent" required disabled={busy} /><span>Tôi đồng ý nhận tin và ưu đãi từ SCARLET ROSE.</span></label>
             {error && <p className="community-error" role="alert">{error}</p>}
+            {verificationRequired && <p className="community-terms"><Link href="/customer/login">Đăng nhập tài khoản</Link></p>}
             <button type="submit" className="community-submit" disabled={busy}>{busy ? 'Đang đăng ký…' : 'Đăng ký nhận ưu đãi'}{!busy && <ArrowRight size={17} />}</button>
           </form>
           <p className="community-terms">Mỗi email nhận một mã 5%, dùng một lần với tài khoản đã xác thực cùng email. Không áp dụng phí vận chuyển hoặc cộng dồn mã khác.</p>

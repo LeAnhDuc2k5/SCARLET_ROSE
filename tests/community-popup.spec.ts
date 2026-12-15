@@ -54,16 +54,17 @@ test('backdrop click closes the invitation',async({page})=>{
 });
 
 test('registration requires valid email and consent, recovers from errors and returns a real offer',async({page,context},info)=>{
+  await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000001');
   const popup=await homePopup(page);
   let calls=0;
   page.on('request',r=>{if(r.url().includes('/rpc/subscribe_community'))calls++;});
-  await popup.getByLabel('Email nhận tin').fill('member@example.test');
+  await popup.getByLabel('Email nhận tin').fill('fixture@example.test');
   await popup.getByRole('button',{name:'Đăng ký nhận ưu đãi',exact:true}).click();
   expect(calls).toBe(0);
   await popup.getByRole('checkbox').check();
   await page.route(url=>url.pathname==='/rest/v1/rpc/subscribe_community',route=>route.fulfill({status:400,json:{message:'Đang có nhiều đăng ký. Vui lòng thử lại sau ít phút.'}}),{times:1});
   await popup.getByRole('button',{name:'Đăng ký nhận ưu đãi',exact:true}).click();
-  await expect(popup.getByRole('alert')).toHaveText('Đang có nhiều đăng ký. Vui lòng thử lại sau ít phút.');
+  await expect(popup.getByRole('alert')).toHaveText('Không thể đăng ký lúc này. Vui lòng thử lại.');
   expect(await page.evaluate(()=>localStorage.getItem('scarlet-community-joined-v1'))).toBeNull();
   await popup.getByRole('button',{name:'Đăng ký nhận ưu đãi',exact:true}).click();
   const success=page.getByRole('dialog',{name:'Chào mừng bạn đến với cộng đồng',exact:true});
@@ -91,7 +92,7 @@ test('popup does not interrupt product, checkout, account or admin pages',async(
 });
 
 test('admin can see opted-in email, export it and stop newsletters',async({page,request})=>{
-  await request.post('http://127.0.0.1:3101/rest/v1/rpc/subscribe_community',{data:{p_email:'member@example.test',p_consent:true}});
+  await request.post('http://127.0.0.1:3101/rest/v1/rpc/subscribe_community',{headers:{Authorization:'Bearer '+Buffer.from('{}').toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:'00000000-0000-4000-8000-000000000001'})).toString('base64url')+'.fixture'},data:{p_email:'fixture@example.test',p_consent:true}});
   await page.addInitScript(()=>{
     const id='00000000-0000-4000-8000-000000000099',expires=Math.floor(Date.now()/1000)+3600;
     const token=btoa('{"alg":"HS256","typ":"JWT"}')+'.'+btoa(JSON.stringify({sub:id,exp:expires,aud:'authenticated',role:'authenticated'}))+'.fixture';
@@ -100,12 +101,35 @@ test('admin can see opted-in email, export it and stop newsletters',async({page,
   await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000099');
   await page.goto('/admin');
   await page.getByRole('button',{name:'Cộng đồng & email',exact:true}).click();
-  await expect(page.getByRole('cell',{name:'member@example.test',exact:true})).toBeVisible();
+  await expect(page.getByRole('cell',{name:'fixture@example.test',exact:true})).toBeVisible();
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Xuất CSV',exact:true}).click();
   expect((await download).suggestedFilename()).toBe('scarlet-rose-community.csv');
   await page.getByRole('button',{name:'Ngừng nhận tin',exact:true}).click();
-  await expect(page.getByRole('cell',{name:'member@example.test',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('cell',{name:'fixture@example.test',exact:true})).toHaveCount(0);
   await page.getByRole('checkbox',{name:'Chỉ email đang nhận tin'}).uncheck();
   await expect(page.getByRole('cell',{name:'Đã ngừng',exact:true})).toBeVisible();
+});
+
+test('anonymous requests show the same verification notice and never mark membership locally',async({page})=>{
+ const popup=await homePopup(page);
+ for(const email of ['fixture@example.test','unknown@example.test']){
+  await popup.getByLabel('Email nhận tin').fill(email);
+  await popup.getByRole('checkbox').check();
+  await popup.getByRole('button',{name:'Đăng ký nhận ưu đãi',exact:true}).click();
+  await expect(popup.getByRole('alert')).toHaveText('Vui lòng đăng nhập bằng tài khoản đã xác thực và dùng email của tài khoản để nhận ưu đãi.');
+  await expect(popup.getByRole('link',{name:'Đăng nhập tài khoản'})).toBeVisible();
+  await expect(popup.locator('.community-offer')).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem('scarlet-community-joined-v1'))).toBeNull();
+ }
+});
+test('signed-in customer cannot request an offer for another email',async({page})=>{
+ await setSessionCookies(page.context(),'00000000-0000-4000-8000-000000000001');
+ const popup=await homePopup(page);
+ await popup.getByLabel('Email nhận tin').fill('other@example.test');
+ await popup.getByRole('checkbox').check();
+ await popup.getByRole('button',{name:'Đăng ký nhận ưu đãi',exact:true}).click();
+ await expect(popup.getByRole('alert')).toContainText('Vui lòng đăng nhập');
+ await expect(popup.locator('.community-offer')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('scarlet-community-joined-v1'))).toBeNull();
 });

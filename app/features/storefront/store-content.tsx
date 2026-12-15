@@ -35,6 +35,7 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
     quoteBusy,
     placing,
     checkoutError,
+    unresolved,
     calculate,
     checkout,
     banners,
@@ -114,6 +115,7 @@ export function StoreContent({ products, cms, state, cartList, renderCard }: Pro
     ready={ready}
     calculate={calculate}
     checkoutError={checkoutError}
+    unresolved={unresolved}
     quote={quote}
     count={count}
     total={total}
