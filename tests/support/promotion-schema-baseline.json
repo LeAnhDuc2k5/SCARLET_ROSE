@@ -1,0 +1,1551 @@
+{
+  "source": "Phase 0 read-only catalog snapshot; application schema only, no customer rows.",
+  "catalog": {
+    "grants": [
+      {
+        "key": "addresses|authenticated|DELETE",
+        "hash": "90d918422cf7fc322254a79dd0581e5eccec83af1736a8065e8a4acbbef14dec"
+      },
+      {
+        "key": "addresses|authenticated|INSERT",
+        "hash": "fe5dbf385b540636b5ff4830061cb942b0d01d8c44b13f01ce70a0015d5be83d"
+      },
+      {
+        "key": "addresses|authenticated|SELECT",
+        "hash": "b6c44471bef8af4dc86edb461cfc01def86ad76f301a746eedf4a5617e4c25dd"
+      },
+      {
+        "key": "addresses|authenticated|UPDATE",
+        "hash": "699e7f05fbc0219eee35f17bfab57d567c80f84ced498ada8adee3d97b46940b"
+      },
+      {
+        "key": "categories|anon|SELECT",
+        "hash": "a6c8c9b27defe7cef8e52cd885ef0794e2c1c945e5a705802ce793b6fbd93e8c"
+      },
+      {
+        "key": "categories|authenticated|SELECT",
+        "hash": "8acec835c7c3ee40c4292ebd78f391e549230e72b0cf09c30b72a5d8fe50e5d3"
+      },
+      {
+        "key": "community_subscribers|authenticated|SELECT",
+        "hash": "085d60a01784853f12eb1c1bb8e4a2b386806e7611f7ed921743bbdce0f94042"
+      },
+      {
+        "key": "coupons|authenticated|INSERT",
+        "hash": "e7d4302f579a7eaa06bad4b70f097ad13a2206e91b3b97e45ac452e3cfcaf7a6"
+      },
+      {
+        "key": "coupons|authenticated|SELECT",
+        "hash": "6dfad033197079b7ebacb953bbfbef8edbe754fbe766c4e9856ab45010a8e410"
+      },
+      {
+        "key": "coupons|authenticated|UPDATE",
+        "hash": "5789110b2b30c9e28b04c6ecfdc3a577fbc004e47844fecdacbb73cacd279e20"
+      },
+      {
+        "key": "customer_state|authenticated|DELETE",
+        "hash": "be416fcea741e5424b2687b0412488b17edeae9408181625f3b7621d7550d7fc"
+      },
+      {
+        "key": "customer_state|authenticated|INSERT",
+        "hash": "3625704b043665d93eda138130678c7ac52b02494c08ca00fc4cdd86378253f7"
+      },
+      {
+        "key": "customer_state|authenticated|SELECT",
+        "hash": "72f4a97fc0373dfb04472992bd9e19caa46dc8d2f7bfa8c2d049e3e8cddf9fa5"
+      },
+      {
+        "key": "customer_state|authenticated|UPDATE",
+        "hash": "a0d0a644e4374540c189f01c0404c4a5f76d6886df3da89f19fc03b5bd409278"
+      },
+      {
+        "key": "order_items|authenticated|SELECT",
+        "hash": "cc1975fb9e2ab690b241a4476862e99c14ea93a05bce11707f45fb423bd10d6f"
+      },
+      {
+        "key": "orders|authenticated|SELECT",
+        "hash": "b7288d7f2721915c4c4f5b9f12e3b6f72c1dbc9cfba4412e447562d8bd5b0009"
+      },
+      {
+        "key": "product_variants|anon|SELECT",
+        "hash": "6c48f2178a0d17d73fca3ea0db471c9bed1d9e321ac7630b850d854a118d2378"
+      },
+      {
+        "key": "product_variants|authenticated|INSERT",
+        "hash": "03f183bb97d628610201b209b31587a82bf42022d58c016da7e955fb23c70d03"
+      },
+      {
+        "key": "product_variants|authenticated|SELECT",
+        "hash": "bb60faa37a0dda3bc26a427965341d5f3fcdde508ddad7b616f80e18e7d7fc0a"
+      },
+      {
+        "key": "product_variants|authenticated|UPDATE",
+        "hash": "2757f3098d1d1beed0d6103f1cf52f9a588be58dc8631187feb92de8107d3bc9"
+      },
+      {
+        "key": "products|anon|SELECT",
+        "hash": "54ea0c9f85c744fa5c5e7e065d269d3996677a58f7b0f4eceed92d1b1f21f432"
+      },
+      {
+        "key": "products|authenticated|INSERT",
+        "hash": "0c3d73695dda4341a58b84fdf2e422623d8140a67f953a43ca26cc12b4a55d0c"
+      },
+      {
+        "key": "products|authenticated|SELECT",
+        "hash": "e511f0b9479c897c95085860ab8effdf99b275ee923b4ca1450aea07761e66bc"
+      },
+      {
+        "key": "products|authenticated|UPDATE",
+        "hash": "cb70fdaa99d2f6d9bc26db28048b17a24d98c83fec8ad62d572296bf8d7b389f"
+      },
+      {
+        "key": "profiles|authenticated|DELETE",
+        "hash": "fdeb53635154bbc1df046e8774409567cbb8203f6755ecbeacc0234cb1940bb2"
+      },
+      {
+        "key": "profiles|authenticated|INSERT",
+        "hash": "87f67966800a2091b5f283d42c5e152eb72591f0ce220c9f884e650ac934532e"
+      },
+      {
+        "key": "profiles|authenticated|SELECT",
+        "hash": "e99777ef89843b6bcf85a7b9cc3064a2ceb1ab32386d9081cea2d15f6b7d3ad3"
+      },
+      {
+        "key": "profiles|authenticated|UPDATE",
+        "hash": "033eef9a1abac0dbd1afd9d17fcf7363c0eb9130e68f3a4fa2cd667b07a46cc5"
+      },
+      {
+        "key": "stock_history|authenticated|SELECT",
+        "hash": "8f65166ae0b7e38d422f77cf62dee3f4f831e3491d3a4de5fc2b5b63bede7627"
+      },
+      {
+        "key": "store_content|anon|SELECT",
+        "hash": "6fe434a67d86ef5a9069801f68220923ff4aa2f56530afe0a26dc5fe2a4728c2"
+      },
+      {
+        "key": "store_content|authenticated|INSERT",
+        "hash": "fef1fca29afaf94b0924e08de19599db0ac3b74aaeece085d71badaa710eacfa"
+      },
+      {
+        "key": "store_content|authenticated|SELECT",
+        "hash": "af737890edcd30e5933cecf6bd2a377881f520d86376db423c1fa273e844c350"
+      },
+      {
+        "key": "store_content|authenticated|UPDATE",
+        "hash": "7525b15d64dd80f564e69cabfd69c901378f958b4a609caa3cd84b00dc988251"
+      },
+      {
+        "key": "store_settings|anon|SELECT",
+        "hash": "314371bc9d4dff1bdb9d18b5cef43c455921cf1c7e98f673c7b73e4b28323565"
+      },
+      {
+        "key": "store_settings|authenticated|INSERT",
+        "hash": "4e4069695eedf0afee477daf47e6d0ba57acd3408c63538914f9937c2dd063a9"
+      },
+      {
+        "key": "store_settings|authenticated|SELECT",
+        "hash": "bf7f78d7f2f32b693246e85067c0739770b7db2e500da516ed9cbe5f0684fea2"
+      },
+      {
+        "key": "store_settings|authenticated|UPDATE",
+        "hash": "5309df288bff095c4ca2ce22e8ecb8c84bc920b197a393e09b0dbad01c9d69a5"
+      },
+      {
+        "key": "user_roles|authenticated|SELECT",
+        "hash": "3ec1d4c66fd384d464eb36f0b3644398a6ebb83bb6159a17ef89466a41e2c587"
+      },
+      {
+        "key": "women_categories|anon|SELECT",
+        "hash": "f9ba97d704ade25d16a05f4b3bb2900834d3ecdf18d8fc26bd9412878269cb57"
+      },
+      {
+        "key": "women_categories|authenticated|INSERT",
+        "hash": "c3b4c4984f4f20eb27822dff43b8a0140f04316e8fc217e5256c9a9dd3fa0322"
+      },
+      {
+        "key": "women_categories|authenticated|SELECT",
+        "hash": "0bad44afa128cd41e6fc4b8494bafd8031664e7c718949349b8c207f308a2df4"
+      },
+      {
+        "key": "women_categories|authenticated|UPDATE",
+        "hash": "35fa22487f0a29028ab583c5c995fba7923c32508872fa536f8f981784ff58b3"
+      }
+    ],
+    "tables": [
+      {
+        "key": "public|addresses",
+        "hash": "1d9ebeee07cc28dfe9ce7767f331472b8dea740393f835bcf145a948a3318eaa"
+      },
+      {
+        "key": "public|categories",
+        "hash": "4f255bf420cb31e8d07c731f496969384842ff25e072bb40568e59d37d0cfc78"
+      },
+      {
+        "key": "public|community_subscribers",
+        "hash": "fcf78b40a99da9c44671f9d7e2a97a04530b763e52da4b4e735e8c410070f1ea"
+      },
+      {
+        "key": "public|coupons",
+        "hash": "3f3df152bcc67fffcbe8ed3a3e9a4a4542f8317487fff0b5c08593b600a86c09"
+      },
+      {
+        "key": "public|customer_state",
+        "hash": "b68ea1977e0c5e95b3559247f2ebdb75852a20c683cd0ae5c111aa0558e2740a"
+      },
+      {
+        "key": "public|order_items",
+        "hash": "e45578e7516451a9c4b622a94481e456317631cdc43043ed7877c3cc582c1d3e"
+      },
+      {
+        "key": "public|orders",
+        "hash": "fea0c7616df196885eb844e7878900e052dc610247f0930f46d257c70981b24c"
+      },
+      {
+        "key": "public|product_variants",
+        "hash": "c7ae83a2e6e3fe8944d06ac6039fabebea6b99f595c0c54c86a83204d7408558"
+      },
+      {
+        "key": "public|products",
+        "hash": "f04d809127fbbd352380ef24a44843e3cc9cfcaab52080db3aecbd6ec3c58dbe"
+      },
+      {
+        "key": "public|profiles",
+        "hash": "d3d1b2cd51b4533ba32434ee4435985de6f663ae5dac56beb55667ff6a6efea7"
+      },
+      {
+        "key": "public|stock_history",
+        "hash": "886d758f2519479e4f8278e0f37aa6e2f08e3d92695ff302dbe35ecd0b5a8da2"
+      },
+      {
+        "key": "public|store_content",
+        "hash": "09cd53c60dc6ad06985fe5d21d6a0697b8ac2db9d004a366996b392fa915b5ba"
+      },
+      {
+        "key": "public|store_settings",
+        "hash": "fa801b3b848b7d8febaa183f88ccfd3b3d8ceb67b7e58d37abe2b152857ac244"
+      },
+      {
+        "key": "public|user_roles",
+        "hash": "d8d10c5468ba1190ebec2f2a5354d89bff89ad255c02de6ccb69474f1166f7e5"
+      },
+      {
+        "key": "public|women_categories",
+        "hash": "dec930f67c8e72896f203b1d04d27ef257cff9f02fb54655334b16e8d0c8c920"
+      }
+    ],
+    "columns": [
+      {
+        "key": "addresses|address",
+        "hash": "138f1f7a1b3c7f2556649b6a311c78405b4eda9864bcf99b33a1cf03781ffcb4"
+      },
+      {
+        "key": "addresses|id",
+        "hash": "61830a437e936f8aa9340be5c057fd54faf2c657436696e107265ed0ce2a7749"
+      },
+      {
+        "key": "addresses|phone",
+        "hash": "ff3a9a26db2cb74a258813f8fd063620c4acd23519a465b302e5f5a90221b8e7"
+      },
+      {
+        "key": "addresses|recipient",
+        "hash": "c5df852ff738acdfd31814ad8db5c65d2db7c3c1fb0f91c40ccc34d6f717a5f0"
+      },
+      {
+        "key": "addresses|user_id",
+        "hash": "cdb3aa200973394422d32f578791af2fe11a98d1ba08a3d4f1b7232153485bfc"
+      },
+      {
+        "key": "categories|name",
+        "hash": "7527e480eba18404cf6ad0d6b5d62e395353c40a7269d3ee38740e8e72b5f7a2"
+      },
+      {
+        "key": "categories|slug",
+        "hash": "2ae4cefe8262ae6af0cbf2251952cc320e9ca1b52b210a6be71e31343e0a5a30"
+      },
+      {
+        "key": "community_subscribers|consent_version",
+        "hash": "6fc5c9b18ca1c123a7ad8e8f79f74393f6d648ec39baeadea0b0cd18be571e03"
+      },
+      {
+        "key": "community_subscribers|consented_at",
+        "hash": "a550c755071c73ed739fe8dc394737cc7618593991a1ba653438a52bc0b39739"
+      },
+      {
+        "key": "community_subscribers|coupon_code",
+        "hash": "5b87229804db850b085b943d1b5ca1482b18cba29771878e61c31e87a4cbca83"
+      },
+      {
+        "key": "community_subscribers|created_at",
+        "hash": "403b1c83d6cf9b2aa7ffee34f2ef37e9a1db551aa5673e4e11f22a2a2b6f1ac1"
+      },
+      {
+        "key": "community_subscribers|email",
+        "hash": "c3140108ce8e30fdbbcb16a4de7f9a9f8f59660cf1594ad664c8cbffff45c305"
+      },
+      {
+        "key": "community_subscribers|id",
+        "hash": "875fdc8ea8c26a87d373f801fe2411a7c2df77da4b07684ffd8b7995a075ed46"
+      },
+      {
+        "key": "community_subscribers|redeemed_order_id",
+        "hash": "a10fcba3660f79170d7de192daafa0791f72795a204a48155a8c41429c87e4f2"
+      },
+      {
+        "key": "community_subscribers|subscribed",
+        "hash": "47b5bf8f13c11cfe83be755fe3ab96e5b1a2955a7ce801ae9ca6d046e8f6f747"
+      },
+      {
+        "key": "coupons|active",
+        "hash": "2dc0c35a19df55d8a0ceaa83f9f87f38b7a7646d72a73abe6998bc503c595ae8"
+      },
+      {
+        "key": "coupons|amount",
+        "hash": "ecd54a96ea3a127e40bcda37e8290458a054d86b6f97756cd71240ab126f24b7"
+      },
+      {
+        "key": "coupons|code",
+        "hash": "bc2ffc87b2eb583a5c4aa9b17ec62afdc9e2661b948d93bb385f13b76a3fe8f0"
+      },
+      {
+        "key": "coupons|ends_at",
+        "hash": "29c0bd105e8adf5861bcec9c45375316a75fdb03248ffac02fa9b0452126c694"
+      },
+      {
+        "key": "coupons|kind",
+        "hash": "6af6e540d7a52677b9e13119f3f13fd08d5c7b14eb3257151962ebd27d2dc20a"
+      },
+      {
+        "key": "coupons|max_discount",
+        "hash": "1ef21fd24f981e020cd12137e08c7564540347c577f316e5cbdb2c1743e0c7e6"
+      },
+      {
+        "key": "coupons|min_subtotal",
+        "hash": "969a88d04c5d080ab186d5a35699dc631022857f61e13f525890520e0fc18841"
+      },
+      {
+        "key": "coupons|starts_at",
+        "hash": "a005d15533ac29030f70502ee4078127043eaa5fdff1384dfa855fc0f694f326"
+      },
+      {
+        "key": "customer_state|cart",
+        "hash": "4e64776de6ef510092e78c7f6bf2a727a1eaace1fffcca9ac6af9c60a97e9e87"
+      },
+      {
+        "key": "customer_state|user_id",
+        "hash": "7a62500e35cdc5dcb85a35206219024f69d157cf45f82f7a1396609ae301a0fc"
+      },
+      {
+        "key": "customer_state|wishlist",
+        "hash": "48cf5f08211419d5bcd3d592057a7ec3e111d9cf0ea31922381c546c02c2c626"
+      },
+      {
+        "key": "order_items|color",
+        "hash": "28ea9ce45f6aac9eeaa658e2be5a30beae7e9ab0186459556fc8422602ae8d39"
+      },
+      {
+        "key": "order_items|id",
+        "hash": "450fcef344e1d464ce8f14af4d50d4ba56040487aa3980fbd8edc2a3b50004fd"
+      },
+      {
+        "key": "order_items|order_id",
+        "hash": "03f1695b7b01b0e84691b668bb7f5c7247a5d2097052067deb98a7280e6b5c53"
+      },
+      {
+        "key": "order_items|product_name",
+        "hash": "bee47e091c4b133cabd29a8b6537770bdcc6bb9f95e4dd70925458dd4df24c16"
+      },
+      {
+        "key": "order_items|quantity",
+        "hash": "63032f4cc816b06335db38e2779d1130d462cf000a402feece9e1aaff502f4a3"
+      },
+      {
+        "key": "order_items|size",
+        "hash": "fa6b58411094addc919fb950cf57b66bd956c04a5ba4e080a4da253d91227e92"
+      },
+      {
+        "key": "order_items|unit_price",
+        "hash": "f9b833c078e7739f767f4aca40fae9fc4a97282f4dc7539d1fb0901495be2df6"
+      },
+      {
+        "key": "order_items|variant_id",
+        "hash": "5123a994d6756fdea3ced824c938917d5a6377659085c1bf272b089e0e928607"
+      },
+      {
+        "key": "order_items|variant_sku",
+        "hash": "bb79fce424c6d61b02a020a95cef2089ba6855a618cb2de49dcf316586ecd470"
+      },
+      {
+        "key": "orders|address",
+        "hash": "682311fd8230561e9351b203d9e7c3548e487e7a83c8a75167a2708b26befb4a"
+      },
+      {
+        "key": "orders|coupon_code",
+        "hash": "7c8e35827c4f1fcb30ebc5148c379af8b4fd24fb3a6819afd73e83bbd47767d8"
+      },
+      {
+        "key": "orders|created_at",
+        "hash": "fd38b80efa908f73920f87a5c3d80e22d13268fa57c0c09ecab83b4a9adc4141"
+      },
+      {
+        "key": "orders|discount",
+        "hash": "56d20756c6b67dd55c0ff81ca91988f1d160352288a744f0c69a114ae5b55b41"
+      },
+      {
+        "key": "orders|id",
+        "hash": "301500d6a73025fa988e7e951ea8db541fcac6f3733bbbab599306e56f444360"
+      },
+      {
+        "key": "orders|note",
+        "hash": "0462b4412bf39bb9f45546f4f1acda6c904fb4e83b238b3b4c66bbce39e27bb1"
+      },
+      {
+        "key": "orders|payment_method",
+        "hash": "be75230c97a08785dddcf64420958bffc8dd9be0f014510be821faff08a18f90"
+      },
+      {
+        "key": "orders|payment_status",
+        "hash": "82099e9b48501132ef41965bb6958ec057291703332fe32d055e43230fcdc234"
+      },
+      {
+        "key": "orders|phone",
+        "hash": "d67c26612a056a7ba01987d89bab09866cd11e314edeee563ad0155c7066aed8"
+      },
+      {
+        "key": "orders|recipient",
+        "hash": "af353115b7c83dfb1e4d129bc4f6d6ca3221d2cd3fcd704c7ed1f8313fef5f67"
+      },
+      {
+        "key": "orders|request_id",
+        "hash": "f082d9c481b62212d570f7b92050ac9c6a6ca6c825e2434c332eeace0964e699"
+      },
+      {
+        "key": "orders|shipping_fee",
+        "hash": "fb30dd416c700d83d6120909a2cdd3dc057758f3a449cea78b81370afba3e44e"
+      },
+      {
+        "key": "orders|status",
+        "hash": "47e7899fdf116a6614b1ddfa64b05029d43829e1016f5f190d0233e743605357"
+      },
+      {
+        "key": "orders|subtotal",
+        "hash": "e5726ce7547c6aba1a84c34f286e686f3b103390fab5af9ff0dbc6ac7ea23c5c"
+      },
+      {
+        "key": "orders|total",
+        "hash": "d33e52e705932d2f66e71ff3101190dd2a4c774f2293f88797553f82f3724777"
+      },
+      {
+        "key": "orders|tracking_code",
+        "hash": "d73158ae90453312ac203b34bd296bb761743e1102369e10d380ad72bcd96d00"
+      },
+      {
+        "key": "orders|user_id",
+        "hash": "1c752c03a3a46543fde43444d7af2af3b8d1b658bf108d0b14a9cde7e707701d"
+      },
+      {
+        "key": "product_variants|color",
+        "hash": "85c09c5dab5e0f9a043c3282293db8106add414b882c7e8be2109977d44a3311"
+      },
+      {
+        "key": "product_variants|id",
+        "hash": "ecf197bbba50fbbfde21027c7c5c1a727f57cf9c829ff96a5b7b5f3a842d9685"
+      },
+      {
+        "key": "product_variants|images",
+        "hash": "e3688fba4eb6528c677f4e5a5b9456b06faaddf405efece642904a4f39bd8d0f"
+      },
+      {
+        "key": "product_variants|price",
+        "hash": "7a0f13e580bfb8e09b51e65b0d3ec83ea9b87d62e8086a8614c3f73ad26d4a88"
+      },
+      {
+        "key": "product_variants|product_id",
+        "hash": "90501322148eeea7e853320d027f1b37bf79dffad534fd47eadb3d344ca2888a"
+      },
+      {
+        "key": "product_variants|sale_ends_at",
+        "hash": "0a68fd189be95768e847b99571bb91a8c66a9f9af4427068f21719e73a10f8ca"
+      },
+      {
+        "key": "product_variants|sale_price",
+        "hash": "d312ec6ec926094dea293d8719da9ec4dc05691784e07bbccc90368dc61e4d48"
+      },
+      {
+        "key": "product_variants|sale_starts_at",
+        "hash": "b92c49bc1011c9ecbcfa47f0db4c778e20593c508f40f12bab7523c2f46a3ea6"
+      },
+      {
+        "key": "product_variants|size",
+        "hash": "bb43d55e6c805de06daae63a7c93564a61436ebd227266306397bbab5c07dd91"
+      },
+      {
+        "key": "product_variants|sku",
+        "hash": "62c065ab329829a27810019fe5a1f55631efb94dac27ae82821d7c9647c56066"
+      },
+      {
+        "key": "product_variants|stock",
+        "hash": "85e07f4585d73283fe374bd0cb179a6fa12e32f4182381b9710209a3fb67d5bd"
+      },
+      {
+        "key": "products|active",
+        "hash": "9dcb8e6fdc5af570b3afc0258b63bbb93e812f44002ff1d2eec914a4ef15b459"
+      },
+      {
+        "key": "products|category",
+        "hash": "5af8affe37896ffb939a938206e530a471ed4c933cabe3b884aca63e9a75935a"
+      },
+      {
+        "key": "products|color_names",
+        "hash": "296f3c7e901052628425f261dc06a7a677e03647ed33eff2df771f5a998e13e4"
+      },
+      {
+        "key": "products|colors",
+        "hash": "757ad9fd8727e2ed1aeb9a151f573514129c20fc38562bbe412a1223e93d56cd"
+      },
+      {
+        "key": "products|description",
+        "hash": "052d8ccccc4507126999422bb367c9fa26ad8b470729fff646c5c6e7ba7f5db7"
+      },
+      {
+        "key": "products|id",
+        "hash": "18b30d7aa5badbbbd194dde85acbb0d380f768535e9373030363c59b2cca6bc8"
+      },
+      {
+        "key": "products|images",
+        "hash": "47dd64de8231ee67f98fa5b0b1960fe2c0f23cb1164d430aad2769619603d28e"
+      },
+      {
+        "key": "products|made_to_order",
+        "hash": "0a40af73c3672f997e9bac25032992f236f3ebdbbeb8f01c662ae2ca74665797"
+      },
+      {
+        "key": "products|name",
+        "hash": "3b40df14db1d5c4803bb23a77e12d562cbadfd66bbeeebcdbf38c0c0ec484a1b"
+      },
+      {
+        "key": "products|price",
+        "hash": "d68de9c0f5b56a66e30a12bf4c105ac6ea8a9211bbfc05e85fffd005d509041b"
+      },
+      {
+        "key": "products|sale_ends_at",
+        "hash": "7d9ef64c0410771fa1e9ecc9b20d9dc08b1dc7edc55bb4ff664d1917b4eba886"
+      },
+      {
+        "key": "products|sale_price",
+        "hash": "05f6d983987f5a05a156683e284cd89b7e4e326081f73d9a1d2dc3da7d9bc448"
+      },
+      {
+        "key": "products|sale_starts_at",
+        "hash": "644a8add830db7e587f5642decc7c45b07005372b1a4a4d40a1864e4d3b03573"
+      },
+      {
+        "key": "products|sku",
+        "hash": "1fe36829403932025575834a1121d356170b219f596fd3339ef68473342f94ce"
+      },
+      {
+        "key": "products|subcategory_slug",
+        "hash": "7773af1f1ffc8e4b685c7e06d7827691de58525737739547be3ea34fcb91b751"
+      },
+      {
+        "key": "products|video_urls",
+        "hash": "ceb46b93a0a39c0f08da130c587050cc62c36641f8625daed76dff3ad40a5c05"
+      },
+      {
+        "key": "profiles|full_name",
+        "hash": "26df1f830da1c3f139b01c388f0ce009dce232aa0eea7fc7b274b62d430d3393"
+      },
+      {
+        "key": "profiles|phone",
+        "hash": "3cc9ac1eb3f5b26b1cf171947930747c4d400da338f7b21c2ce8b947c837c795"
+      },
+      {
+        "key": "profiles|user_id",
+        "hash": "2c5cebcd9fb2b7011dfcf522f0dba8222543c9f0cee753dce7562effef6e1310"
+      },
+      {
+        "key": "stock_history|actor_id",
+        "hash": "c10be528799606949432a4ea223d0de7a11b6dc6180b2bce175717cf7f4bba28"
+      },
+      {
+        "key": "stock_history|created_at",
+        "hash": "664799542a4e8f3b16ef0d8d0f68cd732308bb66671f3fd2de07d5e30ec0ca57"
+      },
+      {
+        "key": "stock_history|id",
+        "hash": "1d02b86505bc8cca6b4424f7f127ba1fe92e07901f748006cf52b01864b6fc3b"
+      },
+      {
+        "key": "stock_history|new_stock",
+        "hash": "3737e05a5b3419546bb845d2d1fb7a1725a91bb67bbed75ac608e917fce7a1f4"
+      },
+      {
+        "key": "stock_history|previous_stock",
+        "hash": "239943d3323d8891060b355318d2b17865f06f7d2aeb7fe04e0af8c5d15974dd"
+      },
+      {
+        "key": "stock_history|variant_id",
+        "hash": "ba9d2c8fa1b36261b507556f9bae48cdf62ee61544748d190890025d537a5369"
+      },
+      {
+        "key": "store_content|active",
+        "hash": "7bec5f528acae11408c69b538aeca631fd508e39b04c23fb2d564d94debe6178"
+      },
+      {
+        "key": "store_content|body",
+        "hash": "e2b7efb7898da62e8427347e2258719661c7cf6f9fc6e83930db42a89d8186bd"
+      },
+      {
+        "key": "store_content|id",
+        "hash": "a4eb1a737832fa6f0d3852df17cf8e3951b860ab924a9f37b1c87be80450173b"
+      },
+      {
+        "key": "store_content|image_url",
+        "hash": "a9fccb17713755c0ff4478e733a85d3ddec90260f8e4cc8c1416dc474d8eefca"
+      },
+      {
+        "key": "store_content|kind",
+        "hash": "fa197405ebeb1af575df72466e90eb2a726e5adad28e0cac73da0abccabe8dba"
+      },
+      {
+        "key": "store_content|position",
+        "hash": "6cde5549d13920a9a8ce690d3b4a64c4aaffc9ba166ad1893a0f6394a219b4e5"
+      },
+      {
+        "key": "store_content|slug",
+        "hash": "41f9acf3d6770a4430597acefe7d2249355bb9fdec7276e4fc34f1ab119f8f6a"
+      },
+      {
+        "key": "store_content|title",
+        "hash": "163a07fc413d3f997fd1d6b4f3050f82eba9e0f6ca088f1aea2b5695b882e0de"
+      },
+      {
+        "key": "store_settings|about",
+        "hash": "d85e9af5d84fb088ab01b9f4103578ed965c833798f8c91ad9f75a0693b26297"
+      },
+      {
+        "key": "store_settings|brand",
+        "hash": "26f4e1308ebd9b629e46e3d90775a27a42e2394076261f5297f76ad25f2051b4"
+      },
+      {
+        "key": "store_settings|commerce_policies",
+        "hash": "9b9788f37c3735a2fe2e57054992a92d22ce68864e0e78c71c9915687ca63fcd"
+      },
+      {
+        "key": "store_settings|free_shipping_min",
+        "hash": "9c8963d1606fb307d618ded62198bf40db8519e653bc4398acd26d1b77688326"
+      },
+      {
+        "key": "store_settings|hotline",
+        "hash": "4d7d406a8407af9fdb479310081c6195257ba26a87dfefa4b18c6006c77ac0de"
+      },
+      {
+        "key": "store_settings|id",
+        "hash": "df61a077488d4db890d1a100fc54f7f532d726cf1aec6425855572e0381b5a5b"
+      },
+      {
+        "key": "store_settings|logo_url",
+        "hash": "da2bae2a3f8a35b128ab4c5bb70cbd8faf17cdb74230f667375d51a917c15313"
+      },
+      {
+        "key": "store_settings|shipping_fee",
+        "hash": "97333e5d6174bdfdcbaf91698f36a4004d18b66568f01aebf13e8a19e85a49bb"
+      },
+      {
+        "key": "user_roles|role",
+        "hash": "88d856f41315fc34a1e35abc32702b2d7aa654afac8ee12d329a846d9fcac2af"
+      },
+      {
+        "key": "user_roles|user_id",
+        "hash": "e02108eefd836af63c552749fafd6bdf537534e49ca01f56f65ec771da39bdcf"
+      },
+      {
+        "key": "women_categories|active",
+        "hash": "33e7be501822ee1a9ba7eedb79209e819fea1bd4afd602a581841a460febb002"
+      },
+      {
+        "key": "women_categories|name",
+        "hash": "8d1a7686fd0939f4b5f13430676edd4f7ed9d496ab28dcff0d8db0ac758c2d94"
+      },
+      {
+        "key": "women_categories|slug",
+        "hash": "5c246ebbbbf9309ce6c9f9396093585c430f120d2371e066b372c821f74e8b56"
+      }
+    ],
+    "indexes": [
+      {
+        "key": "addresses|addresses_pkey",
+        "hash": "dc33bd8ded23d8d0027b54c7043709fb6b78907ae13edf9848dee24640f71c12"
+      },
+      {
+        "key": "addresses|addresses_user_idx",
+        "hash": "19399360e747df89a2ce9e127ca0ed86e53aa8e712ded81bdd035ac2aaf67951"
+      },
+      {
+        "key": "categories|categories_pkey",
+        "hash": "cd9bc4f89b104b25c6220fbb413c11a93d4dbe4ec49de9b7be07589fa81323b1"
+      },
+      {
+        "key": "categories|categories_slug_key",
+        "hash": "62ad16649ace30b5980350a2af6c5d0186d5b60b4fd5d4c457e91aecdd4b2a95"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_coupon_code_key",
+        "hash": "33acf1e77f9e7ea1be07d1a8cc3da68673eed44fde1715e5004b8202777ed599"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_created_at_idx",
+        "hash": "ac3aa814b00ced3de58eb03b9257a0891a685f5b42f92df7a4672131f7ad4022"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_email_key",
+        "hash": "f0f101116c4b9aa5f846fcc64c3a6727c3518ce6e1f1666e14782002949ef1e3"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_pkey",
+        "hash": "ae5a098699c6e7329eee00a18f6fe9f8b93c6de22a1127082d394d4d51a32752"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_redeemed_order_id_key",
+        "hash": "f9d954aca91dc732d8b3e92fa010a63e4ac545be38aea1acb5e89dee3977a63b"
+      },
+      {
+        "key": "coupons|coupons_pkey",
+        "hash": "7ac044a7629911f644a804cf1cbdc0c6d1b72e9ae8b38d7a55af4df315463cea"
+      },
+      {
+        "key": "customer_state|customer_state_pkey",
+        "hash": "991d35937733b68ed989cb49ba8f3eafd500811c8a4a251440fd3ea3369f17bd"
+      },
+      {
+        "key": "order_items|order_items_order_idx",
+        "hash": "0c4820190bc7c26106bfc7e3fe56ef237176214eb7b7c64a3947de70aa6d6196"
+      },
+      {
+        "key": "order_items|order_items_pkey",
+        "hash": "3a909bd455ea5dc6c6916a73864311794fabaf1679b0a6be90888994ceb0d2f7"
+      },
+      {
+        "key": "order_items|order_items_variant_idx",
+        "hash": "f7606bedca329d0d1e60e9a5a6650234935a4b9f137bc895fb74121cf9cbd9db"
+      },
+      {
+        "key": "orders|orders_pkey",
+        "hash": "91160d57b09d403c9dada26744131fbecce450cd6eaa8e5851ad649676770f6d"
+      },
+      {
+        "key": "orders|orders_user_id_request_id_key",
+        "hash": "223f052da2f58ee95a6f85f2a9fc50c7e9a49ba0ca79e32b95e73cecaa55ab9c"
+      },
+      {
+        "key": "orders|orders_user_idx",
+        "hash": "37502abc98446eba17633becef1324c4ea5a65c69db8e2f7d82938ec1d669656"
+      },
+      {
+        "key": "product_variants|product_variants_pkey",
+        "hash": "f8ce09bd2de6c5d60319b9b203cd4ddf28711f51d1177aed136c42e92dcdbf45"
+      },
+      {
+        "key": "product_variants|product_variants_product_id_size_color_key",
+        "hash": "d8698c3796eac2aee7084b949ad7f3126f6bac02cc970bdc3fda2a858a9dbf3d"
+      },
+      {
+        "key": "product_variants|product_variants_sku_unique",
+        "hash": "802957bf9fc681816ed8f66592a081e86e7eb4ecf4bbe0567c0dca38e0edb7d0"
+      },
+      {
+        "key": "products|products_category_idx",
+        "hash": "dc41b13e69e0b907e5d073954bcd1a7de28a9e027a186695c4dc832d99b3d092"
+      },
+      {
+        "key": "products|products_pkey",
+        "hash": "27c3d6d27b04106b4be4dcc05d6b39c8539548407e71ebe89aafbd0aa7b0d06a"
+      },
+      {
+        "key": "products|products_sku_key",
+        "hash": "01748b0dcfc5ed3df278896c5b2bc535334d13d5f08eecdce73a38d726110e84"
+      },
+      {
+        "key": "products|products_subcategory_idx",
+        "hash": "debcc1d700f6168639b174c27181fd67c481d509a113cd6e1bc0b9a290f5b5e2"
+      },
+      {
+        "key": "profiles|profiles_pkey",
+        "hash": "c3d624e6fa21647b9b6797f9ae457f969e6d5fa9e25ee311c321e7a5ef382917"
+      },
+      {
+        "key": "stock_history|stock_history_pkey",
+        "hash": "8939ef64af8edee31f205a1a6cbeae8d620c774aa05e7604521e7462458f57d3"
+      },
+      {
+        "key": "stock_history|stock_history_variant_idx",
+        "hash": "0821cecb4a8e3d55883db3ac79210265663f1ee4e78ae7c11b26d8098380bb93"
+      },
+      {
+        "key": "store_content|store_content_kind_slug_key",
+        "hash": "83cbd7a131e5296c142a20d9e4fd8f3138e5d88de333bd8ff45e3d6bb231081f"
+      },
+      {
+        "key": "store_content|store_content_pkey",
+        "hash": "07ef2b28cac3629622c536eb2ae173a9ed48634df0baa219ab7c33395f0baedb"
+      },
+      {
+        "key": "store_settings|store_settings_pkey",
+        "hash": "a88e835f989938e7469ff6dea6390885781820aa731592411068bc2b3bf92568"
+      },
+      {
+        "key": "user_roles|user_roles_pkey",
+        "hash": "efec2d0ddb39ce2e124cf8fd89fefb4dc5530d60cf4bcc173acdb1d161e75652"
+      },
+      {
+        "key": "women_categories|women_categories_pkey",
+        "hash": "29d22b11876effcc469d1e2dedb01e23123978655c6c7fcd371c034323717caf"
+      }
+    ],
+    "policies": [
+      {
+        "key": "public|addresses|owner_access",
+        "hash": "94741bcbae721fc1533eaca87d4458faa7c6b1ceccaa911fd1dbe75e400e4b49"
+      },
+      {
+        "key": "public|categories|catalog_categories_read",
+        "hash": "e30ccf82aa9c9e2ec7d94f5b844c47443f99f96eb5a0c56b758af6f51f9d00e9"
+      },
+      {
+        "key": "public|community_subscribers|community_admin_read",
+        "hash": "3e32f948282a6b97e27448f0f064ae5ad82f92f086311f955a7f75941b7feebb"
+      },
+      {
+        "key": "public|community_subscribers|community_admin_update",
+        "hash": "cb6cf6753642b165f5cd7ffbff3692cfe134ff357daf79079a08e1597136a02d"
+      },
+      {
+        "key": "public|coupons|admin_coupon_insert",
+        "hash": "7a39fdf4f8099867e4968838006367f88f4f955601a80a73f8278bc5592fb842"
+      },
+      {
+        "key": "public|coupons|admin_coupon_read",
+        "hash": "b98999b5778dcb510ddd1c863629d1793bd0725b29c7f14c7c145828222bee9c"
+      },
+      {
+        "key": "public|coupons|admin_coupon_update",
+        "hash": "d9d8b554f6ecdb028341f98da82edb812b9c146045c50c298c66ecabc4ed6b8a"
+      },
+      {
+        "key": "public|customer_state|owner_access",
+        "hash": "8711ddec3fb823929e55e7d60d7b2e225f6491fcdccc507354d7b59b85aec35d"
+      },
+      {
+        "key": "public|order_items|order_item_read",
+        "hash": "1de7262e5181a0753ff885f4ba0da6a0ff1d029fcc2e3d73e38d834f63b2938f"
+      },
+      {
+        "key": "public|orders|order_read",
+        "hash": "ea9bf867c781ace0286c54551698a73ff88df80f70bf78f9e194e12f6c8da5a0"
+      },
+      {
+        "key": "public|product_variants|admin_variants_insert",
+        "hash": "8b0c5c45ce214352810d269ce2cdb25ad9decdbabee6e4d17a31ceaf951b35f6"
+      },
+      {
+        "key": "public|product_variants|admin_variants_read",
+        "hash": "77e42c9d293f40d9e8a1aefd7b80739c5e9a554cd49a4068e618f8bad2552564"
+      },
+      {
+        "key": "public|product_variants|admin_variants_update",
+        "hash": "6e811b720d015ac424272db78a5cacfa93b3aa434b8535bd44f774c831c03bff"
+      },
+      {
+        "key": "public|product_variants|catalog_variants_read",
+        "hash": "436c0c11639b34b3a2d7f4ebccb345d54b3f95881dc08fdb1d330e3685c61c0c"
+      },
+      {
+        "key": "public|products|admin_products_insert",
+        "hash": "84f3b4503bf59c02188a8a229dc241458a2e6c3f77098b659b3daee1dad407ee"
+      },
+      {
+        "key": "public|products|admin_products_read",
+        "hash": "090b6273936234f8ad33e617233fbe564a87d3bff6c7d092a1cd05aa9af8129e"
+      },
+      {
+        "key": "public|products|admin_products_update",
+        "hash": "3ef3febbe974a4c6d21f7c099caebee550c2c8778fd1f51bec758a6726c0ca70"
+      },
+      {
+        "key": "public|products|catalog_products_read",
+        "hash": "4adbc347eb47961f35207c39be4d7de356592cc861c0bf9e3193faa545fea17d"
+      },
+      {
+        "key": "public|profiles|admin_profiles_read",
+        "hash": "83351930b85bdd19cd7d13d135d27f02a3edb0241df53d8fc6c96ac12ad87bb3"
+      },
+      {
+        "key": "public|profiles|owner_access",
+        "hash": "80e3f53382de9b968c70d6f642d1723932ab499cf64a8a995adb3dfa406b6091"
+      },
+      {
+        "key": "public|stock_history|admin_stock_history_read",
+        "hash": "83354cd62f9e044f3084290e5bd83f02f98f1b868a4b76b9ff6cd40410d68d66"
+      },
+      {
+        "key": "public|store_content|admin_insert",
+        "hash": "ecc4d7d806e64461ef54cda66f5517f8dbe182853901ba3e61dc68e4c9a86557"
+      },
+      {
+        "key": "public|store_content|admin_read",
+        "hash": "6a0fd2b70450bcc3e724fd999d8131a1820a8056d2eec11a21a0e257712586f5"
+      },
+      {
+        "key": "public|store_content|admin_update",
+        "hash": "4b61181d2e3dda57341ee3fd068164a6f635e460b0e1c30a0f97b05bd754ec35"
+      },
+      {
+        "key": "public|store_content|public_read",
+        "hash": "a8e209aec7d1b6079d9044b5a5ff8cbe7591a70e5eea5a6fe6ff34ef2440240a"
+      },
+      {
+        "key": "public|store_settings|admin_insert",
+        "hash": "638f7ede6e017c436079a5ef79ee5fa39b08977d7bcc18c4a4367ab5eecfa1f1"
+      },
+      {
+        "key": "public|store_settings|admin_read",
+        "hash": "c6b31c18922d2b8bdc481c8211caf28ce56b4edae1f44479f74aec7af52999be"
+      },
+      {
+        "key": "public|store_settings|admin_update",
+        "hash": "9f9be5ff368453a228e38ff8783c6496e0567a161216454f144f6bbcb8a0703c"
+      },
+      {
+        "key": "public|store_settings|public_read",
+        "hash": "ef8e35e106154c5fbc91d6ce5d645f7a16f0e463f0884736e603c8fb08a55a61"
+      },
+      {
+        "key": "public|user_roles|own_role",
+        "hash": "7d804c83af465db20c075a364c7abe505b71f764b458d43806c62dc3985cf5af"
+      },
+      {
+        "key": "public|women_categories|admin_insert",
+        "hash": "2a453e3a551c5265b1fdb86f74b3619a235b3afa4a590632b507a730ea1f11f8"
+      },
+      {
+        "key": "public|women_categories|admin_read",
+        "hash": "7e22318912f7b9f25833f2ba3e879dafc9a90d46857935edab908b86fd1aadf4"
+      },
+      {
+        "key": "public|women_categories|admin_update",
+        "hash": "64b866c9d46ebd9c34b4eaa2154549540c9dc865f583bd9fbf8b7647d3ba8be1"
+      },
+      {
+        "key": "public|women_categories|public_read",
+        "hash": "261033138d468cfbdac07e636b8cefd9ae0ac102117de2f59349da76f913d316"
+      },
+      {
+        "key": "storage|objects|scarlet_admin_media_insert",
+        "hash": "3b2f26bcb2a02a8072147877255e3ff39ed146c8ed1d73a00ebec6e9d10703e5"
+      }
+    ],
+    "triggers": [
+      {
+        "key": "order_items|snapshot_variant_sku",
+        "hash": "7781b7a9823aedc78dea84d81537f0c7e6fc61835ceb738bb7b6833606478f41"
+      },
+      {
+        "key": "orders|community_coupon_redemption",
+        "hash": "e699517f2915a1537278ab53ea73b4f073d1b1979157afd79c81b102a3264804"
+      },
+      {
+        "key": "product_variants|assign_variant_sku",
+        "hash": "e31b14e7f5473d1c175e32637f64cb25eab81126356bf26dc15d8bb1eb714394"
+      },
+      {
+        "key": "product_variants|stock_history_after_update",
+        "hash": "5e4f79c98f806bc97e5ff7b4353caf55154ce2ff398dcfea3bddfe7e15e4fc9f"
+      }
+    ],
+    "functions": [
+      {
+        "key": "community_private|redeem_coupon",
+        "hash": "a8231d0449b580e8f96afd7e03c4b665a9e9057eb35a7da5310669fdda034bbf"
+      },
+      {
+        "key": "community_private|subscribe",
+        "hash": "4bf6e6faf1359db5b21cd76f1a122cc23ecacb532c45ed9bea84fd538d88ffa4"
+      },
+      {
+        "key": "community_private|validate_coupon",
+        "hash": "a16b3d836529c1d7191c785d3117ae85347fe75774249bfc9656e9bd84086618"
+      },
+      {
+        "key": "public|admin_access",
+        "hash": "b1f97f68d42e9c5f8f75f0767caaca89370616e33da32a1aee84d127e11aceff"
+      },
+      {
+        "key": "public|assign_variant_sku",
+        "hash": "34f0801e256ef8a638afc77869e96cccec57d637aad514f790654dac9bbaa41f"
+      },
+      {
+        "key": "public|place_order",
+        "hash": "f7913705cd49c7e2ea7dc7c224d06a92dcf6acf4e76b8389a273deb7aa84f553"
+      },
+      {
+        "key": "public|place_order_v09",
+        "hash": "9606abcf2f60ef788cc03116905fc797a407f962583762f510e830c03144c431"
+      },
+      {
+        "key": "public|quote_checkout",
+        "hash": "66b2070a0917425e580b2061ac327d27c323d46477e900f1883444db225a71d0"
+      },
+      {
+        "key": "public|save_admin_product",
+        "hash": "9ae62a780ec28695399d38ed9ca894769ba6f948fdfafa8bb687f9528014137a"
+      },
+      {
+        "key": "public|save_store_policies",
+        "hash": "31cbf35aa8b78b642d353de59a652c8b9df9a1039a8c851dbe2ca9137530919d"
+      },
+      {
+        "key": "public|save_variant_details",
+        "hash": "b41adcc1ecf90c84530e7b7bb72170082521b5a31eef2842f2364911dc5cdeb0"
+      },
+      {
+        "key": "public|set_order_status",
+        "hash": "562ce13d5a7709d594a01ecacb7da1fa519802e0556a6c1c350c936eb537ece8"
+      },
+      {
+        "key": "public|subscribe_community",
+        "hash": "206c8fba4693c0f15232d9cb0d11fc8f056d0280044ef99c6ecd1badba106e8b"
+      },
+      {
+        "key": "public|update_cod_order",
+        "hash": "7e9e9366367ecbcf89d97e6fd3678195ef6ceb8c275e627af770b76f1b73cdf3"
+      },
+      {
+        "key": "public|valid_commerce_policies",
+        "hash": "84bdfe44696f8f761d3b90134ff178b8839939795c5dd711750db81de2f8d9f5"
+      },
+      {
+        "key": "public|valid_product_media",
+        "hash": "c2d810a187dbf7988b1233245d5c9425e4626f9b23b1ecb8f7c6e431c81d338c"
+      },
+      {
+        "key": "public|valid_variant_images",
+        "hash": "09d906c882550fe0112e634c31c91358d005f62408d9ae453ad6f8618b539e05"
+      },
+      {
+        "key": "store_private|checkout_amounts",
+        "hash": "99cd96d9bff9d5ffffa7e4030f666f80292dfba4b5b78cd68aabab4067cf57d1"
+      },
+      {
+        "key": "store_private|is_password_admin",
+        "hash": "8216e16ab9c1415b8d870ab695559bc3cc9e1ac059e0e2f5b75e91390a48f656"
+      },
+      {
+        "key": "store_private|log_stock_change",
+        "hash": "c2a4772b4468cd390698cab7cae78c2d949317c441392adbd7096da0da80dc9a"
+      },
+      {
+        "key": "store_private|place_order",
+        "hash": "cac86a0f3af9e6072cba45280721fe1b4e58a993c333fb1f6a771541a2a0e6e1"
+      },
+      {
+        "key": "store_private|place_order_v09",
+        "hash": "a810143f828d5c723c24403ed48eb2ea8fd17d7259eee626b9ec8beac48e7f9f"
+      },
+      {
+        "key": "store_private|set_order_status",
+        "hash": "72e95cec729deddf211c16c6907272a5bcc03c3567f8e925206a0aa627da69a3"
+      },
+      {
+        "key": "store_private|snapshot_variant_sku",
+        "hash": "ad810025f4e02038da243a794558a0501d9142a96dd62b896bf0a8878525b8fc"
+      },
+      {
+        "key": "store_private|update_cod_order",
+        "hash": "7e0750ee7c9880a6bfd9e9be1ba91fb6c4e67d23da01ce924d5f35346fc0159e"
+      },
+      {
+        "key": "store_private|variant_effective_price",
+        "hash": "82180eef0e8bc8434d9d896cb8b428958deae44cfb070223f675428d50dfc91a"
+      }
+    ],
+    "constraints": [
+      {
+        "key": "addresses|addresses_pkey",
+        "hash": "82f6a8dd247913f228919226c4a334bbde50e5073b8badc7afcbede42d5ca04b"
+      },
+      {
+        "key": "addresses|addresses_user_id_fkey",
+        "hash": "37729a6373d3525ab44c315d47c3443aea29fa623767928cc6890829e75b41bc"
+      },
+      {
+        "key": "categories|categories_pkey",
+        "hash": "194bf189552ccade53c234786d64fb3e48f3b6049fb549c211e6ed26695b8a10"
+      },
+      {
+        "key": "categories|categories_slug_key",
+        "hash": "3f03d7c95d981ca02762e94dec921ca3be90a50bdc55d2edfe11ec4412cb2325"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_coupon_code_fkey",
+        "hash": "ec9c6b6a8dad14273d3cdcc8b5b8a0723688b099b149d7974100d4189c864258"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_coupon_code_key",
+        "hash": "870505ee2edbd1ca39fb1d39c57ed2e55686b814cf328d214d94a11a0b033d93"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_email_check",
+        "hash": "3247de460a3662c534a932d7f7fb9495a7c8712779f9f78b10c17d77069da00d"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_email_key",
+        "hash": "473e1a695468bd26a8650bfbb0be1942f8aba8cb846475af91eda8404252d6a3"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_pkey",
+        "hash": "0602c300a9bde9cdad761f3f521346da5cec649dfc8652c26affb3e6313b73a3"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_redeemed_order_id_fkey",
+        "hash": "dc749705999462ffe47a0e50611a49d11211b8cf707f05673a5e735d1ea1ff52"
+      },
+      {
+        "key": "community_subscribers|community_subscribers_redeemed_order_id_key",
+        "hash": "efed4e20ed81d460c0498d0c772584640ff3ebe8f3cdcd3afe8ca666e540c963"
+      },
+      {
+        "key": "coupons|coupons_amount_check",
+        "hash": "fda784b3e27df1b7c952782a5ca0def5e85ba2a3f10855e05d62d92176f68a02"
+      },
+      {
+        "key": "coupons|coupons_check",
+        "hash": "ab5c0d242df8cbddf19652266e6c79ad240ebb978e394c2463483f5314938c3a"
+      },
+      {
+        "key": "coupons|coupons_check1",
+        "hash": "82adc2345eebc44b1742ecf70716140b05e882ecd75550e9d6bac6aa3e17dfe1"
+      },
+      {
+        "key": "coupons|coupons_code_check",
+        "hash": "2d8b54140ca42d635007b905d6a3dc97f4877db370b765fac9138a80b4ee1701"
+      },
+      {
+        "key": "coupons|coupons_kind_check",
+        "hash": "4cd32c7ac3ca9093c4ffca981ac78a8a964663039cd51b73f48ace0695f4113b"
+      },
+      {
+        "key": "coupons|coupons_max_discount_check",
+        "hash": "f6154ee99f9e26f74d371f0d8be5b96d6f1dfe82b2e1c0cd88d0c8ff20df57bf"
+      },
+      {
+        "key": "coupons|coupons_min_subtotal_check",
+        "hash": "380c3270bf4c6999c93bbae8576ac943e9156689ea529a6a3b46aaaf4c147b89"
+      },
+      {
+        "key": "coupons|coupons_pkey",
+        "hash": "6160c4b008e4442e967762ceeeaa1c616e2ff1126e1094687a3be4c2b7d13ff7"
+      },
+      {
+        "key": "customer_state|customer_state_cart_check",
+        "hash": "e1436c887f6fa8ecb899aaeab13da56146a9b5b11ac060e6dcaab96568f1d57b"
+      },
+      {
+        "key": "customer_state|customer_state_pkey",
+        "hash": "223d94ba8fa45436d3e95138ca6834d4f3d8b0669d89c600492249fd83cc1d19"
+      },
+      {
+        "key": "customer_state|customer_state_user_id_fkey",
+        "hash": "e55b553c778705ff3c53aa54ca458e1c52238f127c40629a77bf3c5563a60941"
+      },
+      {
+        "key": "customer_state|customer_state_wishlist_check",
+        "hash": "4c562371a6f5cf24901f8f35dcf1a345738c09bc9b502955ec64e9f50d54b3e3"
+      },
+      {
+        "key": "order_items|order_items_order_id_fkey",
+        "hash": "3a1b127489941370e0302e4f4ab34fee55c0576287f6a7e73b15253a4a5cfad2"
+      },
+      {
+        "key": "order_items|order_items_pkey",
+        "hash": "2e04e7fd1a6f062df82e66273c7723a108941af405a231a07a01b2b506d29106"
+      },
+      {
+        "key": "order_items|order_items_quantity_check",
+        "hash": "27ab6b552c939a1fa7c954881be13480a91b5ac78dfc6d5ce02a4de430a807b2"
+      },
+      {
+        "key": "order_items|order_items_unit_price_check",
+        "hash": "1087a068ab291109187e34efd17f59cd49bc535a1e4ab8fc6340c4fb29f812fb"
+      },
+      {
+        "key": "order_items|order_items_variant_id_fkey",
+        "hash": "207094a085aca070a3d0b2d312238aadcfff84296d04f93142405c1f1255ea49"
+      },
+      {
+        "key": "orders|orders_amounts_valid",
+        "hash": "d2f7dcd2c3b0c928aa75a344fe464f68919f4ac03433a54a4af7e31d0a893a6d"
+      },
+      {
+        "key": "orders|orders_discount_check",
+        "hash": "972bea2452238fba7eb3313683a26f75256c9afb5c489f7872b6669089b47fb5"
+      },
+      {
+        "key": "orders|orders_payment_method_check",
+        "hash": "fb2ae2bc60a662005e3d5db63e9cf7ab4238ecf329c8d18df8c7a014b0381290"
+      },
+      {
+        "key": "orders|orders_payment_status_check",
+        "hash": "24e866affcad7467279ff743f41d2cef1a71b30a26b5d7ea02e0b15e4ffdabd7"
+      },
+      {
+        "key": "orders|orders_pkey",
+        "hash": "23d0a8aa135153ef29e1293accc7cce4bf71ac7e96a1ee2237a8229d145bc37c"
+      },
+      {
+        "key": "orders|orders_shipping_fee_check",
+        "hash": "c02746e85aa6d66f6db65bfdc4c776557ba52f85cb348685ba7eeaeefa98ae11"
+      },
+      {
+        "key": "orders|orders_status_check",
+        "hash": "b994bc8e91c0c0158a7a57361a11b3a588c5a3f212f01b957d680b8836b453fc"
+      },
+      {
+        "key": "orders|orders_subtotal_check",
+        "hash": "cc4c4b7e53b6cd48a631da12c5b4bf3ce7f29ac6550e8ffba795742182770580"
+      },
+      {
+        "key": "orders|orders_total_check",
+        "hash": "477f99a0b688b53a0f525aa33efd18ebfea92cb375a05146f0e01d2a3d033e71"
+      },
+      {
+        "key": "orders|orders_user_id_fkey",
+        "hash": "ef8740cc90eccaa2ee3915e130d87b0ea11262af2d4d40f5eacd0ebd1928185d"
+      },
+      {
+        "key": "orders|orders_user_id_request_id_key",
+        "hash": "e5beee0eb1fd3a090139643eb34954abf7933e6a68ce2f3efb4457beaf93e4af"
+      },
+      {
+        "key": "product_variants|product_variants_pkey",
+        "hash": "63324d3079f5122cfad820daeec903991be9417c3b6ba5099155c88f52dbca63"
+      },
+      {
+        "key": "product_variants|product_variants_product_id_fkey",
+        "hash": "d26d24b5bef21f7c7f29c54575c1cff681a32ef9d02b992147748b1b0dac787e"
+      },
+      {
+        "key": "product_variants|product_variants_product_id_size_color_key",
+        "hash": "b818e1fa1a1e3b1b49ddbd35cd9ef46316ccfaac1cf910c1de12f38371919500"
+      },
+      {
+        "key": "product_variants|product_variants_size_check",
+        "hash": "8c23f8e319c647405d2f629122433f0ad521c7cd6663c530c77f707f73fc1452"
+      },
+      {
+        "key": "product_variants|product_variants_stock_check",
+        "hash": "ff86680882b0c7a03c29ca8ae5f661f23958b629802ee6ff73dfcb633f3141c3"
+      },
+      {
+        "key": "product_variants|variant_images_valid",
+        "hash": "de0b6bc3f35a725924eb8a373e25ed7890337f0a6bf40dcdeece96c826d29b56"
+      },
+      {
+        "key": "product_variants|variant_price_valid",
+        "hash": "926a6a443c07e8cc4bdd1c3aab0c2f2903e7d6d463df867035c81c74dd99075b"
+      },
+      {
+        "key": "product_variants|variant_sale_dates",
+        "hash": "c5675be5bb72bb60c0bbdfd2bbad96c729d644e6a4167920bcc0f21dbfa175b1"
+      },
+      {
+        "key": "product_variants|variant_sale_valid",
+        "hash": "2d8af5d4cbb78024ddca9d7bd56a43a5825ee84eb2fbd55ae94bdd9793911a63"
+      },
+      {
+        "key": "product_variants|variant_sku_valid",
+        "hash": "f132e82abfcc0d8e700029e2090488d424f63b945ad8410437a3ffe39597eb7e"
+      },
+      {
+        "key": "products|products_category_fkey",
+        "hash": "abb8d1c766d1b5860604f4b78e9825afdfb7a9b553941dd2b4c5c0d4db3cddba"
+      },
+      {
+        "key": "products|products_check",
+        "hash": "844670140462174b3f386f933a6ce8ca79ad702d1b14d2fbb5a0954b77128777"
+      },
+      {
+        "key": "products|products_colors_check",
+        "hash": "95dccd307d8a1b3caccb4255d68193664dc6975fa32458672b28605a91f65e50"
+      },
+      {
+        "key": "products|products_images_check",
+        "hash": "92054f3acc58417dabbabce16e30763901568507caaba3b59b07e2b302af47e7"
+      },
+      {
+        "key": "products|products_media_valid",
+        "hash": "f81baeb1c5d96d32c094941c562c85e43da690eb5cd7cbb6ece3926a35fe4f2e"
+      },
+      {
+        "key": "products|products_pkey",
+        "hash": "1a44c463b3c101e4979ce782b90fe54249b54df607c1e254e55a5e7eeee01b32"
+      },
+      {
+        "key": "products|products_price_check",
+        "hash": "cd31832a67197965ad471648f31e29b25dff5c51de6b2105f5910ef8070ab9a4"
+      },
+      {
+        "key": "products|products_sku_key",
+        "hash": "3bb668650a573fb4e2c86221802a39504e5b1c40c1cdf20f1b101a038d138913"
+      },
+      {
+        "key": "products|products_subcategory_slug_fkey",
+        "hash": "6de38ddc85496ab3d29aba6061625e2283826e4aa7d58794afea889ff7402a7e"
+      },
+      {
+        "key": "products|sale_window_valid",
+        "hash": "8b0f2c5acf75ffef300b4a3156db4ae4a818dd865fde34e93180cc5e7a7a9742"
+      },
+      {
+        "key": "profiles|profiles_pkey",
+        "hash": "ba7ccceb054523f72a9ce2d3d3d7447c123782c5058a2df8005eb30d530ba01c"
+      },
+      {
+        "key": "profiles|profiles_user_id_fkey",
+        "hash": "1cc951b225fbbe306f7c5d2c38660768316e114891ab86811ac110ea51c7e2a5"
+      },
+      {
+        "key": "stock_history|stock_history_pkey",
+        "hash": "7cf78498962c7611b60de50d0cda7fae9e29d511edce4dbb5677425af94bf6db"
+      },
+      {
+        "key": "stock_history|stock_history_variant_id_fkey",
+        "hash": "12fbdafc702fc0fbfba4cc321c609e4d1310c497fac4ad1b06039c3674e90924"
+      },
+      {
+        "key": "store_content|store_content_image_url_check",
+        "hash": "314088d047f0a159c46754203a27d3220a3c8ed26a340db40a70c9f86eb8c652"
+      },
+      {
+        "key": "store_content|store_content_kind_check",
+        "hash": "ca6c5342e65846bcdb3546598cadb4be012d0af5bdc4d5e177a7483b99805d33"
+      },
+      {
+        "key": "store_content|store_content_kind_slug_key",
+        "hash": "bebc146c59c1ad056a306093c31513fde42a4a0560ff957bdac70d96fdf0e7c0"
+      },
+      {
+        "key": "store_content|store_content_pkey",
+        "hash": "3d791412b868f9d8ff8387e309ab17896babe662174729f95999a0c7f1a3e508"
+      },
+      {
+        "key": "store_content|store_content_slug_check",
+        "hash": "9cadacdf4b03ac11424f00a520065e9ef9b586fdf0d6e66b237302d3b3cbeb58"
+      },
+      {
+        "key": "store_content|store_content_title_check",
+        "hash": "da3264a256d1458485c7c7a7b794ad04a3a7bc3cf643bfa66abb20f1f3b6f163"
+      },
+      {
+        "key": "store_settings|commerce_policies_valid",
+        "hash": "1558ce7a4a3f3abcb889cec547b49affa21644dc78cfec0900c0edd2b34e8524"
+      },
+      {
+        "key": "store_settings|store_settings_free_shipping_min_check",
+        "hash": "6817982fb235bed02f5f7238f7dbd1780d9a92a186bb28c268252d0b343f9bf3"
+      },
+      {
+        "key": "store_settings|store_settings_id_check",
+        "hash": "8b54979f89dcb4e5bf76a765ec1e0376ffd7cd939d063988e69ce42ed5ff7ee5"
+      },
+      {
+        "key": "store_settings|store_settings_pkey",
+        "hash": "70ae7be76f8ca5df4728604c57e0376494cb8d8285c5c797394b1b465d3c4816"
+      },
+      {
+        "key": "store_settings|store_settings_shipping_fee_check",
+        "hash": "6958d77ca3749822f5d72128f2948c5f75765a6c32e429069624bad5975625b4"
+      },
+      {
+        "key": "user_roles|user_roles_pkey",
+        "hash": "df2eceef48c74b14f02f295faa7adf0840e04368146c16e884c4c24c48b4ad50"
+      },
+      {
+        "key": "user_roles|user_roles_role_check",
+        "hash": "a919cc24bed202c902754232dce82167f15a91dc5229b940f210eb30f801d507"
+      },
+      {
+        "key": "user_roles|user_roles_user_id_fkey",
+        "hash": "9b41a98009e2183efa8232026a47d2508bfe01184c5dc3b43c44b8a7e35f303e"
+      },
+      {
+        "key": "women_categories|women_categories_name_check",
+        "hash": "52bd597373773f157d2047391e62a188477271d3a7f960c00fdd6d58df622222"
+      },
+      {
+        "key": "women_categories|women_categories_pkey",
+        "hash": "e53fdb4ac384aa4827fff2a4eb27278a28ea97f094fcfab4fcef8a74e4a4fc99"
+      },
+      {
+        "key": "women_categories|women_categories_slug_check",
+        "hash": "98331f5fd9e9b9cdc1d29fdee6710af1284644273890ebb30e090129f96d3cb6"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "schema": "community_private",
+      "name": "redeem_coupon",
+      "arguments": "",
+      "hash": "d76c3be799e436621181b202806048bb2e91ab555309430047ac596ff1bd6a0c"
+    },
+    {
+      "schema": "community_private",
+      "name": "subscribe",
+      "arguments": "p_email text, p_consent boolean",
+      "hash": "fab7ec684cab23bc07ed0201014f64fe198ce9acf84115b81998961f61047dc8"
+    },
+    {
+      "schema": "community_private",
+      "name": "validate_coupon",
+      "arguments": "p_coupon text",
+      "hash": "03fd093695a7784f7f53ad20535923935ebd9d87c01e002fad6a00c0c120393b"
+    },
+    {
+      "schema": "public",
+      "name": "admin_access",
+      "arguments": "",
+      "hash": "019bcf23a892fd1d7796a388ae914fa78605758d11745c70e089c07f037cee67"
+    },
+    {
+      "schema": "public",
+      "name": "assign_variant_sku",
+      "arguments": "",
+      "hash": "21de6d571d754fcb924e283309c20ab712b680d75fa8b8e015a10803a455fed1"
+    },
+    {
+      "schema": "public",
+      "name": "place_order",
+      "arguments": "p_request uuid, p_recipient text, p_phone text, p_address text, p_note text, p_lines jsonb",
+      "hash": "04f51560381ebb2c87ba714bf947f99edc789c68c8aa5b6fe64cffdf15cf3e2e"
+    },
+    {
+      "schema": "public",
+      "name": "place_order_v09",
+      "arguments": "p_request uuid, p_recipient text, p_phone text, p_address text, p_note text, p_lines jsonb, p_coupon text, p_expected_total bigint",
+      "hash": "4d76692b5e45ce6cfbd2b8322902c205db18b8d40a599b09c9f05bd5d4e03a4e"
+    },
+    {
+      "schema": "public",
+      "name": "quote_checkout",
+      "arguments": "p_lines jsonb, p_coupon text",
+      "hash": "1286f9765807adadd0d9c93fa5a95175ee55d473e0767f62192abfad8e260429"
+    },
+    {
+      "schema": "public",
+      "name": "save_admin_product",
+      "arguments": "p_product jsonb, p_id bigint, p_sizes text[]",
+      "hash": "af347f1a0e96f4b9f9acdfe5e4990d88d3d765ed18c0c7e51de45f6b4b53ab5d"
+    },
+    {
+      "schema": "public",
+      "name": "save_store_policies",
+      "arguments": "p_policies jsonb",
+      "hash": "b3fe9113b6eb528c20c5570d5251a8ffeaeebbdafd76ee9964527d4c6fd442eb"
+    },
+    {
+      "schema": "public",
+      "name": "save_variant_details",
+      "arguments": "p_variant bigint, p_values jsonb",
+      "hash": "5542508d2755372e336958f83ef1e335985b9e6918709ea0c212042288900507"
+    },
+    {
+      "schema": "public",
+      "name": "set_order_status",
+      "arguments": "p_order uuid, p_status text",
+      "hash": "a6d055fae9e81ad7b6ba34c5442b70144ec0cb20c452e9e8753472d027a3f858"
+    },
+    {
+      "schema": "public",
+      "name": "subscribe_community",
+      "arguments": "p_email text, p_consent boolean",
+      "hash": "2f1e1f4a7150731154f9bbf27d542a3e604a43b6ad01c81362788b9199a95c84"
+    },
+    {
+      "schema": "public",
+      "name": "update_cod_order",
+      "arguments": "p_order uuid, p_tracking text, p_paid boolean",
+      "hash": "92ed0b45b6825863549978b1b41caec0bbe0bd9e40597defe026aeeb9095b197"
+    },
+    {
+      "schema": "public",
+      "name": "valid_commerce_policies",
+      "arguments": "value jsonb",
+      "hash": "c79cd676da15fc6721033ea987b9a4cb1f5fe9f04e20461373456fe0b7c61cae"
+    },
+    {
+      "schema": "public",
+      "name": "valid_product_media",
+      "arguments": "p_videos text[], p_names jsonb",
+      "hash": "42ed7a98b5d93c3dccf10934259077b1c9bc1210ea548b308461f86a88803cda"
+    },
+    {
+      "schema": "public",
+      "name": "valid_variant_images",
+      "arguments": "value text[]",
+      "hash": "43f0b50ef0db6b974da49b7df1711141e8a97a20dd7c398f36acb28ad91b5ba4"
+    },
+    {
+      "schema": "store_private",
+      "name": "checkout_amounts",
+      "arguments": "p_lines jsonb, p_coupon text",
+      "hash": "de3fb233debe9a1d9b2d599bb9c10d98a734b1ade1c040573527d651d8d59ff4"
+    },
+    {
+      "schema": "store_private",
+      "name": "is_password_admin",
+      "arguments": "",
+      "hash": "90d7cb3fd3ebcbf1a90af86fa1c32ed663e9f6a585be8493350cd5ccc17972f6"
+    },
+    {
+      "schema": "store_private",
+      "name": "log_stock_change",
+      "arguments": "",
+      "hash": "ca915ef6c3b929747130c8e2b6db03111f448fc5d9e30a10dda7a7ed744265e0"
+    },
+    {
+      "schema": "store_private",
+      "name": "place_order",
+      "arguments": "p_request uuid, p_recipient text, p_phone text, p_address text, p_note text, p_lines jsonb",
+      "hash": "b8b7ddc88870539f0fb9210f8e210f2fcaf206cee39fd71d55e2be199bd2cf19"
+    },
+    {
+      "schema": "store_private",
+      "name": "place_order_v09",
+      "arguments": "p_request uuid, p_recipient text, p_phone text, p_address text, p_note text, p_lines jsonb, p_coupon text, p_expected_total bigint",
+      "hash": "dc0f712b20a608b30a214d050c68b0d597c028324009ca29623e4eb994a76868"
+    },
+    {
+      "schema": "store_private",
+      "name": "set_order_status",
+      "arguments": "p_order uuid, p_status text",
+      "hash": "265ece031e84492793b07fa2b28903fc43f3cfda59233dbd263e3d0f77321209"
+    },
+    {
+      "schema": "store_private",
+      "name": "snapshot_variant_sku",
+      "arguments": "",
+      "hash": "7ca76bf749f0fd51e61819a42e89e131d59dbb27780160aa84d9ed73ad29b30c"
+    },
+    {
+      "schema": "store_private",
+      "name": "update_cod_order",
+      "arguments": "p_order uuid, p_tracking text, p_paid boolean",
+      "hash": "92b4db9818d949eb914ccb50ac239965a116bbf320edfbacb5e8b5d59de0b430"
+    },
+    {
+      "schema": "store_private",
+      "name": "variant_effective_price",
+      "arguments": "p products, v product_variants",
+      "hash": "acaa94c29310cb948a0dfb7debbc9e00113756822c93298c140c0bfe34d7ff28"
+    }
+  ]
+}

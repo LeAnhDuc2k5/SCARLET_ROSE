@@ -49,6 +49,50 @@ const requests = [];
 let roleFailure = false;
 const states = new Map();
 const orderId = '10000000-0000-4000-8000-000000000001';
+// Synthetic V2 checkout stand-in. PostgreSQL remains the pricing authority; this only mirrors the
+// response contract so browser tests can exercise client request recovery without a database.
+const V2_FIXTURE_CODE = 'V2FIXTURE';
+const placements = new Map();
+let redemptions = 0;
+let pricingWindow = 0;
+let nextPlacementFailure = null;
+const sha256 = value => require('crypto').createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const findVariant = line => variants.find(item => item.product_id === line.id && item.size === line.size && item.color === line.color);
+function stockAvailable(lines = []) {
+  const quantities = new Map();
+  for (const line of lines) {
+    const key = JSON.stringify([line.id, line.size, line.color]);
+    const quantity = (quantities.get(key) || 0) + line.qty;
+    quantities.set(key, quantity);
+    const variant = findVariant(line);
+    const product = products.find(item => item.id === line.id && item.active && item.category === 'Nữ');
+    if (!product || !variant || !Number.isSafeInteger(line.qty) || line.qty < 1 || variant.stock < quantity) return false;
+  }
+  return true;
+}
+function v2Quote(lines, uid) {
+  const priced = lines.map(line => {
+    const variant = findVariant(line), unit = products.find(item => item.id === line.id).price;
+    return { product_id: line.id, variant_id: String(variant.id), size: line.size, color: line.color, quantity: line.qty,
+      base_price: unit, unit_price: unit, line_subtotal: unit * line.qty, eligible: true, stock: variant.stock };
+  });
+  const subtotal = priced.reduce((sum, line) => sum + line.line_subtotal, 0);
+  const discount = Math.round(subtotal / 10);
+  const shares = priced.map(line => ({ line, exact: discount * line.line_subtotal / subtotal }));
+  shares.forEach(share => { share.line.discount = Math.floor(share.exact); });
+  let remainder = discount - priced.reduce((sum, line) => sum + line.discount, 0);
+  for (const share of [...shares].sort((a, b) => (b.exact % 1) - (a.exact % 1))) if (remainder-- > 0) share.line.discount += 1;
+  const evaluated = new Date();
+  // Like the database revision, stock facts and the pricing window are bound into the revision.
+  const pricing_revision = sha256({ uid, window: pricingWindow, facts: priced.map(line => [line.variant_id, line.quantity, line.stock, line.unit_price]) });
+  return { quote_version: 2, currency: 'VND', subtotal, eligible_subtotal: subtotal,
+    eligible_quantity: priced.reduce((sum, line) => sum + line.quantity, 0), discount, merchandise_total: subtotal - discount,
+    shipping_fee: 30000, total: subtotal - discount + 30000,
+    lines: priced.map(({ stock, ...line }) => ({ ...line, line_total: line.line_subtotal - line.discount })),
+    voucher_status: 'APPLIED', reason: 'ELIGIBLE', quota_status: 'NOT_CONFIGURED', budget_status: 'NOT_CONFIGURED',
+    rules_revision: sha256('V2FIXTURE-rules'), pricing_revision,
+    evaluated_at: evaluated.toISOString(), expires_at: new Date(evaluated.getTime() + 300000).toISOString() };
+}
 
 function userId(request) {
   try {
@@ -67,7 +111,10 @@ const api = http.createServer(async (request, response) => {
   const send = (data, status = 200) => { response.writeHead(status); response.end(JSON.stringify(data)); };
   if (url.pathname === '/__role_failure') { roleFailure=true; send({}); return; }
   if (url.pathname === '/__requests') { send(requests); return; }
-  if (url.pathname === '/__reset') { roleFailure=false; settings = structuredClone(initialSettings); states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
+  if (url.pathname === '/__checkout_ledger') { send({ placements: [...placements.entries()].map(([key, row]) => ({ key, ...row })), redemptions, stock: variants.find(variant => variant.product_id === 1 && variant.size === 'M' && variant.color === initialProducts[0].colors[0]).stock }); return; }
+  if (url.pathname === '/__advance_pricing_window') { pricingWindow += 1; send({}); return; }
+  if (url.pathname === '/__fail_next_placement') { nextPlacementFailure = url.searchParams.get('message'); send({}); return; }
+  if (url.pathname === '/__reset') { placements.clear(); redemptions = 0; pricingWindow = 0; nextPlacementFailure = null; roleFailure=false; settings = structuredClone(initialSettings); states.clear(); requests.length = 0; products = structuredClone(initialProducts); variants = structuredClone(initialVariants); mediaFiles.clear(); subscribers.clear(); send({}); return; }
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const rawBody = Buffer.concat(chunks);
@@ -113,6 +160,7 @@ const api = http.createServer(async (request, response) => {
   }
   if (table === 'subscribe_community') {
     const email = String(body?.p_email || '').trim().toLowerCase();
+    if (!uid || email !== 'fixture@example.test') { send({status:'verification_required'}); return; }
     if (body?.p_consent !== true || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { send({ message: 'Email hoặc sự đồng ý nhận tin không hợp lệ.' }, 400); return; }
     if (!subscribers.has(email)) subscribers.set(email, {
       id: '30000000-0000-4000-8000-' + String(subscribers.size + 1).padStart(12, '0'), email,
@@ -191,30 +239,58 @@ const api = http.createServer(async (request, response) => {
     single([states.get(uid) || { user_id: uid, cart: [{ id: uid.endsWith('0002') ? 2 : 1, size: uid.endsWith('0002') ? 'L' : 'M', color: products[0].colors[0], qty: 1 }], wishlist: [2] }]);
     return;
   }
-  if (table === 'quote_checkout' || table === 'place_order_v09') {
-    const quantities = new Map();
-    for (const line of body?.p_lines || []) {
-      const key = JSON.stringify([line.id, line.size, line.color]);
-      const quantity = (quantities.get(key) || 0) + line.qty;
-      quantities.set(key, quantity);
-      const variant = variants.find(item => item.product_id === line.id && item.size === line.size && item.color === line.color);
-      const product = products.find(item => item.id === line.id && item.active && item.category === 'Nữ');
-      if (!product || !variant || !Number.isSafeInteger(line.qty) || line.qty < 1 || variant.stock < quantity) {
-        send({ message: 'Không đủ tồn kho' }, 400); return;
+  if (table === 'quote_checkout' || table === 'place_order_v09' || table === 'place_order_v2') {
+    if (!stockAvailable(body?.p_lines)) {
+      // Placement mirrors the database: the request key is resolved before stock is evaluated.
+      if (table === 'quote_checkout' || !placements.has(`${uid}:${body?.p_request}`)) {
+        send(table === 'place_order_v2' ? { code: 'PT001', message: 'OUT_OF_STOCK' } : { message: 'Không đủ tồn kho' }, 400); return;
       }
     }
   }
   if (table === 'quote_checkout') {
     // A delayed quote exposes stale-response regressions without a real payment/order.
     if (body.p_coupon === 'SLOW') await new Promise(resolve => setTimeout(resolve, 500));
+    if (body.p_coupon === V2_FIXTURE_CODE) { send(v2Quote(body.p_lines, uid)); return; }
     send({ subtotal: 2790000, discount: 0, shipping_fee: 30000, total: 2820000 }); return;
   }
-  if (table === 'place_order_v09') { send(orderId); return; }
+  if (table === 'place_order_v09' || table === 'place_order_v2') {
+    // Local stand-in for the request-claim contract of place_order_v09 / pricing_place_order:
+    // an existing key returns its order only for the identical payload and revision, before any re-pricing.
+    const v2 = table === 'place_order_v2';
+    const fail = (message, code = v2 ? 'PT001' : 'P0001') => send({ code, message, details: null, hint: null }, 400);
+    if (nextPlacementFailure) { const message = nextPlacementFailure; nextPlacementFailure = null; fail(message); return; }
+    const { p_request: requestKey, p_quote_revision: revision, ...payload } = body;
+    const fingerprint = JSON.stringify(payload);
+    const existing = placements.get(`${uid}:${requestKey}`);
+    if (existing) {
+      if (existing.fingerprint !== fingerprint || existing.revision !== (v2 ? revision : null)) { fail('IDEMPOTENCY_PAYLOAD_MISMATCH'); return; }
+      send(existing.id); return;
+    }
+    if (v2) {
+      if (payload.p_coupon !== V2_FIXTURE_CODE) { fail('INVALID_CODE'); return; }
+      const fresh = v2Quote(payload.p_lines, uid);
+      if (fresh.pricing_revision !== revision) { fail('QUOTE_CHANGED'); return; }
+      if (fresh.total !== payload.p_expected_total) { fail('TOTAL_CHANGED'); return; }
+    }
+    const id = v2 ? '20000000-0000-4000-8000-' + String(placements.size + 1).padStart(12, '0') : orderId;
+    for (const line of payload.p_lines) findVariant(line).stock -= line.qty;
+    if (v2) redemptions += 1;
+    placements.set(`${uid}:${requestKey}`, { id, fingerprint, revision: v2 ? revision : null, version: v2 ? 2 : 1 });
+    send(id); return;
+  }
   if (table === 'orders') {
-    single([{ id: orderId, user_id: '00000000-0000-4000-8000-000000000001', total: 2820000, subtotal: 2790000, discount: 0,
+    // Orders visible to the requesting account (row-level security): the seeded order of customer 0001 plus
+    // the orders this fixture placed for the account, so order pages of newly placed orders resolve too.
+    const owner = url.searchParams.get('user_id');
+    if (uid && owner && owner !== `eq.${uid}`) { single([]); return; }
+    const seeded = { id: orderId, user_id: '00000000-0000-4000-8000-000000000001', total: 2820000, subtotal: 2790000, discount: 0,
       shipping_fee: 30000, coupon_code: null, payment_status: 'unpaid', tracking_code: '',
       status: 'pending', created_at: '2026-12-04T00:00:00Z', recipient: 'Fixture Customer',
-      phone: '0900000000', address: 'Fixture address', note: '', order_items: [] }]); return;
+      phone: '0900000000', address: 'Fixture address', note: '', order_items: [] };
+    const rows = !uid || uid === seeded.user_id ? [seeded] : [];
+    for (const [key, row] of placements) if (uid && key.startsWith(uid + ':') && !rows.some(r => r.id === row.id))
+      rows.unshift({ ...seeded, id: row.id, user_id: uid, created_at: new Date().toISOString() });
+    single(rows); return;
   }
   single([]);
 });

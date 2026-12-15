@@ -19,6 +19,8 @@ type Props = {
   ready: boolean;
   calculate: () => Promise<void>;
   checkoutError: string;
+  /** A sent order request whose outcome is unknown; only that same request may be resent. */
+  unresolved: boolean;
   quote: Quote | null;
   count: number;
   total: number;
@@ -37,6 +39,7 @@ export function CheckoutPage({
   ready,
   calculate,
   checkoutError,
+  unresolved,
   quote,
   count,
   total
@@ -65,7 +68,8 @@ export function CheckoutPage({
               </Link>
             </div>
           ) : (
-            <form className="checkout-form" onSubmit={checkout}>
+            <form className="checkout-form" onSubmit={checkout} noValidate={unresolved}>
+              {/* An unresolved request is resent exactly as first sent, so the (possibly remounted, empty) fields are not required. */}
               <fieldset disabled={placing}>
                 <label>
                   Họ và tên
@@ -126,9 +130,9 @@ export function CheckoutPage({
                 </p>
                 <button
                   className="solid"
-                  disabled={!cart.length || !ready || placing || !quote}
+                  disabled={!ready || placing || (!unresolved && (!cart.length || !quote))}
                 >
-                  {placing ? 'Đang đặt hàng…' : 'Xác nhận đơn hàng'}
+                  {placing ? 'Đang đặt hàng…' : unresolved ? 'Gửi lại yêu cầu đặt hàng' : 'Xác nhận đơn hàng'}
                 </button>
               </fieldset>
             </form>

@@ -1,0 +1,3 @@
+-- Recovered application DDL from deployed migration 20261202022304 (fix_coupon_variable_v09).
+-- Production/import DML intentionally excluded. Do not replay applied history on production.
+do $$ declare d text; begin select pg_get_functiondef('store_private.checkout_amounts(jsonb,text)'::regprocedure) into d; d:=replace(d,'code text:=','coupon_input text:='); d:=replace(d,'if code<>','if coupon_input<>'); d:=replace(d,'coupons.code=checkout_amounts.code','coupons.code=coupon_input'); execute d; end $$;

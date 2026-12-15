@@ -43,3 +43,10 @@ export function onReadyAuthStateChange(callback: (event: AuthChangeEvent, sessio
   });
   return { data: { subscription: { unsubscribe() { active = false; subscription?.unsubscribe(); } } } };
 }
+
+// The account of the last auth state this page observed, for synchronous ownership checks (undefined until
+// the first auth event: callers must then fail closed). It can briefly lag a session change made by another
+// tab, so callers that act on it also re-read the stored session first.
+let observedUid: string | null | undefined;
+if (typeof window !== 'undefined') onReadyAuthStateChange((_event, session) => { observedUid = session?.user.id ?? null; });
+export function signedInUid() { return observedUid; }

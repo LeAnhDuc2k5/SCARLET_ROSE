@@ -78,6 +78,7 @@ const admin='00000000-0000-4000-8000-000000000099';
  await db.exec(fs.readFileSync('tests/support/admin-auth-baseline.sql','utf8'));
  const before=(await db.query("select count(*) n,sum(stock) stock from public.product_variants")).rows[0];
  await db.exec(fs.readFileSync('supabase/migrations/20261210070248_isolate_password_admin_auth.sql','utf8'));
+ await db.exec(require('./support/promotion-migrations.cjs').read('security'));
  assert.deepEqual((await db.query("select count(*) n,sum(stock) stock from public.product_variants")).rows[0],before);
  const role=async(id,method,session)=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[id,JSON.stringify({sub:id,session_id:session,amr:[{method}],user_metadata:{admin_auth_mode:'password_only',role:'admin'}})]);await db.exec('set role authenticated');};
  const adminSession='10000000-0000-4000-8000-000000000099',ownerSession='10000000-0000-4000-8000-000000000101';

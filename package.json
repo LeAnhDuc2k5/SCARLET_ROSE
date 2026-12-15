@@ -10,11 +10,16 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
-    "test:unit": "node --require ./tests/support/register-typescript.cjs --test tests/unit/domain.test.cjs tests/unit/seo.test.cjs tests/unit/variants-policies.test.cjs",
+    "test:unit": "node --require ./tests/support/register-typescript.cjs --test tests/unit/domain.test.cjs tests/unit/seo.test.cjs tests/unit/variants-policies.test.cjs tests/unit/community.test.cjs tests/unit/voucher-rules.test.cjs tests/unit/pricing-contract.test.cjs tests/unit/checkout-lifecycle.test.cjs tests/unit/cart-sync.test.cjs",
     "test:e2e:fixture": "playwright test --config=playwright.fixture.config.ts",
     "lint": "eslint app middleware.ts next.config.ts",
     "test:variants-db": "node tests/variant-database.cjs",
-    "test:admin-auth-db": "node tests/admin-auth-database.cjs"
+    "test:admin-auth-db": "node tests/admin-auth-database.cjs",
+    "test:promotion-db": "node tests/promotion-foundation.cjs",
+    "test:community-db": "node tests/community-database.cjs",
+    "test:voucher-rules-db": "node tests/voucher-rules-database.cjs",
+    "test:redemption-db": "node tests/redemption-database.cjs",
+    "test:pricing-db": "node tests/pricing-database.cjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.1",
@@ -33,6 +38,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "9.39.5",
     "eslint-config-next": "15.5.29",
     "typescript": "^5.8.0"

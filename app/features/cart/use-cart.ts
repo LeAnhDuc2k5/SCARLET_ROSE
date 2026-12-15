@@ -1,39 +1,56 @@
 'use client';
 
 import type { Session } from '@supabase/supabase-js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { onReadyAuthStateChange } from '../../lib/auth';
 import { type Product } from '../catalog/types';
-import { cartCount, cartSubtotal } from './cart-utils';
-import { loadCustomerState, saveCustomerState } from './service';
+import { cartCount, cartSubtotal, visibleWishlist } from './cart-utils';
+import { customerCarts } from './service';
 import type { CartLine as Line } from './types';
 
+const noLines: Line[] = [];
+const noFavorites: number[] = [];
+
 export function useCart(products: Product[]) {
-  const [cart, setCart] = useState<Line[]>([]);
-  const [ready, setReady] = useState(false);
-  const [favorites, setFavorites] = useState<number[]>([]);
+  // Guest cart: this device's localStorage, written synchronously.
+  const [guestCart, setGuestCart] = useState<Line[]>([]);
+  const [guestReady, setGuestReady] = useState(false);
+  const [guestFavorites, setGuestFavorites] = useState<number[]>([]);
+  const [guestError, setGuestError] = useState('');
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [scope, setScope] = useState<string | null>(null);
-  const [syncError, setSyncError] = useState('');
   const uid = session?.user.id;
+  // Customer cart: owned by the module-level store (see cart-sync.ts), so page remounts and account
+  // switches neither lose changes nor cancel their persistence.
+  const entry = useSyncExternalStore(customerCarts.subscribe, () => customerCarts.get(uid), () => null);
   const currentScope = uid || 'guest';
-  const cartRef = useRef<Line[]>([]);
+  const ready = uid ? entry?.status === 'ready' : authReady && guestReady;
+  const scope = ready ? currentScope : null;
+  const cart = uid ? ((entry?.cart as Line[] | undefined) ?? noLines) : guestCart;
+  // As at HEAD, only catalog products count as favorites. Filtering is for display only: the stored
+  // wishlist is never pruned here (an incomplete catalog must not delete customer data).
+  const storedWishlist = (entry?.wishlist as number[] | undefined) ?? noFavorites;
+  const customerFavorites = useMemo(() => visibleWishlist(storedWishlist, products), [storedWishlist, products]);
+  const favorites = uid ? customerFavorites : guestFavorites;
+  const syncError = uid
+    ? entry?.status === 'error' ? 'Không thể tải giỏ hàng. Hãy tải lại trang.' : entry?.saveError ? 'Không thể đồng bộ giỏ hàng. Hệ thống đang thử lại.' : ''
+    : guestError;
+  const guestRef = useRef<Line[]>([]);
   const cartReady = ready && scope === currentScope;
   function changeCart(update: (previous: Line[]) => Line[]) {
     if (!cartReady) return;
     if (uid) {
-      setCart(update);
+      customerCarts.mutate(uid, current => ({ cart: update(current.cart as Line[]) }));
       return;
     }
-    const next = update(cartRef.current);
+    const next = update(guestRef.current);
     try {
       localStorage.setItem('fashion-cart', JSON.stringify(next));
-      cartRef.current = next;
-      setCart(next);
-      setSyncError('');
+      guestRef.current = next;
+      setGuestCart(next);
+      setGuestError('');
     } catch {
-      setSyncError('Không thể lưu giỏ hàng trên thiết bị này.');
+      setGuestError('Không thể lưu giỏ hàng trên thiết bị này.');
     }
   }
   useEffect(() => {
@@ -47,70 +64,44 @@ export function useCart(products: Product[]) {
   }, []);
   useEffect(() => {
     if (!authReady) return;
-    let live = true;
-    setReady(false);
-    setScope(null);
-    cartRef.current = [];
-    setCart([]);
-    setFavorites([]);
-    setSyncError('');
     const clean = (lines: Line[]) => lines.filter((l) => products.some((p) => p.id === l.id));
-
-    async function load() {
-      try {
-        if (uid) {
-          const { data, error } = await loadCustomerState(uid);
-          if (error) throw error;
-          if (!live) return;
-          setCart(clean(Array.isArray(data?.cart) ? data.cart : []));
-          setFavorites(
-            (Array.isArray(data?.wishlist) ? data.wishlist : []).filter((id: number) =>
-              products.some((p) => p.id === id)
-            )
-          );
-        } else {
-          if (!live) return;
-          const saved = JSON.parse(localStorage.getItem('fashion-cart') || '[]');
-          cartRef.current = clean(Array.isArray(saved) ? saved : []);
-          setCart(cartRef.current);
-          setFavorites(
-            (JSON.parse(localStorage.getItem('fashion-fav') || '[]') as number[]).filter((id) =>
-              products.some((p) => p.id === id)
-            )
-          );
-        }
-        if (live) {
-          setScope(currentScope);
-          setReady(true);
-        }
-      } catch {
-        if (live) setSyncError('Không thể tải giỏ hàng. Hãy tải lại trang.');
-      }
+    if (uid) {
+      customerCarts.open(uid, clean);
+      return;
     }
-
-    void load();
-    return () => {
-      live = false;
-    };
+    setGuestReady(false);
+    guestRef.current = [];
+    setGuestCart([]);
+    setGuestFavorites([]);
+    setGuestError('');
+    try {
+      const saved = JSON.parse(localStorage.getItem('fashion-cart') || '[]');
+      guestRef.current = clean(Array.isArray(saved) ? saved : []);
+      setGuestCart(guestRef.current);
+      setGuestFavorites(
+        (JSON.parse(localStorage.getItem('fashion-fav') || '[]') as number[]).filter((id) =>
+          products.some((p) => p.id === id)
+        )
+      );
+      setGuestReady(true);
+    } catch {
+      setGuestError('Không thể tải giỏ hàng. Hãy tải lại trang.');
+    }
+    // Loading follows the account only; product changes do not reload a cart.
   }, [authReady, uid]);
   useEffect(() => {
-    if (!ready || scope !== currentScope) return;
-    if (uid) {
-      const timer = setTimeout(() => {
-        void saveCustomerState(uid, cart, favorites)
-          .then(({ error }) => {
-            if (error) setSyncError('Không thể đồng bộ giỏ hàng. Vui lòng thử lại.');
-          });
-      }, 250);
-      return () => clearTimeout(timer);
-    }
-    localStorage.setItem('fashion-fav', JSON.stringify(favorites));
-  }, [cart, favorites, ready, scope, currentScope, uid]);
+    if (uid || !guestReady) return;
+    localStorage.setItem('fashion-fav', JSON.stringify(guestFavorites));
+  }, [guestFavorites, guestReady, uid]);
   const count = cartCount(cart, products);
   const total = cartSubtotal(cart, products);
   function toggleFavorite(id: number) {
-    if (!ready || scope !== currentScope) return;
-    setFavorites((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+    if (!cartReady) return;
+    if (uid) {
+      customerCarts.mutate(uid, current => ({ wishlist: current.wishlist.includes(id) ? current.wishlist.filter(x => x !== id) : [...current.wishlist, id] }));
+      return;
+    }
+    setGuestFavorites((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
   }
-  return { cart, setCart, ready, favorites, session, authReady, scope, syncError, uid, currentScope, cartReady, changeCart, count, total, toggleFavorite };
+  return { cart, ready, favorites, session, authReady, scope, syncError, uid, currentScope, cartReady, changeCart, count, total, toggleFavorite };
 }
