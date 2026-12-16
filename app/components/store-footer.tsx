@@ -63,7 +63,10 @@ export function StoreFooter({ cms, onOpenCommunity }: { cms: CMS; onOpenCommunit
       </div>
 
       <div className="copyright">
-        © {new Date().getFullYear()} SCARLET ROSE · BESPOKE . MADE JUST FOR YOU
+        <div className="copyright-inner">
+          <span>© {new Date().getFullYear()} SCARLET ROSE · BESPOKE · MADE JUST FOR YOU</span>
+          <span className="copyright-tagline">SCARLET ROSE ATELIER</span>
+        </div>
       </div>
     </footer>
   );

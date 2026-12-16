@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Heart, Minus, Plus, Play } from 'lucide-react';
+import { Heart, Minus, Plus, Play, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import Link from 'next/link';
 import { colorName } from './colors';
 import { money } from '../../lib/format';
 import { type Product } from './types';
@@ -128,8 +129,21 @@ export function ProductDetail({
       track.removeEventListener('touchmove', move);
     };
   }, [product.id]);
+  const isSale = product.original_price !== undefined && product.original_price > product.price;
+  const discountPct = isSale && product.original_price
+    ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
+    : 0;
+
   return ((
     <>
+      <nav className="store-breadcrumb" aria-label="Đường dẫn sản phẩm">
+        <Link href="/">Trang chủ</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/danh-muc/nu">Sản phẩm</Link>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-current">{product.name}</span>
+      </nav>
+
       <div className="detail">
         <div className="gallery detail-gallery">
           <div className="thumbs">
@@ -200,20 +214,24 @@ export function ProductDetail({
         </div>
 
         <div className="info">
-          <div>
+          <div className="detail-header-block">
+            <span className="eyebrow">SCARLET ROSE · {product.category}</span>
             <h1>{product.name}</h1>
           </div>
 
           <h2 className="detail-price">
-            {money(product.price)}{' '}
-            {product.original_price !== undefined && product.original_price > product.price && (
-              <del>{money(product.original_price)}</del>
+            <span>{money(product.price)}</span>
+            {isSale && product.original_price !== undefined && (
+              <>
+                <del>{money(product.original_price)}</del>
+                {discountPct > 0 && <span className="detail-discount-pill">-{discountPct}%</span>}
+              </>
             )}
           </h2>
 
-          <div>
+          <div className="detail-option-block">
             <p className="option-label" style={{ marginBottom: 10 }}>
-              Màu sắc: {colorName(color || product.colors[0], product)}
+              Màu sắc: <span className="option-value">{colorName(color || product.colors[0], product)}</span>
             </p>
             <div className="choices">
               {product.colors.map((c) => (
@@ -231,7 +249,7 @@ export function ProductDetail({
             </div>
           </div>
 
-          <div>
+          <div className="detail-option-block">
             <div className="detail-option-heading">
               <p className="option-label">Kích cỡ</p>
               <button type="button" className="size-guide-link" onClick={() => setSizeGuide(true)}>
@@ -254,7 +272,10 @@ export function ProductDetail({
             </div>
           </div>
 
-          <p className={available ? 'stock-status' : 'stock-status error'} role="status">
+          <p
+            className={`stock-status ${!available || (size && !stock) ? 'error stock-out' : size && stock ? 'stock-in' : 'stock-idle'}`}
+            role="status"
+          >
             {!available ? 'Màu này đã hết hàng.' : size ? (stock ? 'Còn ' + stock + ' sản phẩm' : 'Size này đã hết hàng.') : 'Chọn size để xem số lượng còn lại.'}
           </p>
 
@@ -262,16 +283,16 @@ export function ProductDetail({
             <p className="option-label">Số lượng</p>
             <div className="quantity">
               <button type="button" aria-label="Giảm số lượng" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}>
-                <Minus size={14} />
+                <Minus size={14} aria-hidden="true" />
               </button>
               <span>{quantity}</span>
               <button type="button" aria-label="Tăng số lượng" disabled={!size || quantity >= Math.min(stock, 100)} onClick={() => setQuantity(Math.min(stock, 100, quantity + 1))}>
-                <Plus size={14} />
+                <Plus size={14} aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error detail-error-banner" role="alert">{error}</p>}
 
           <div className="detail-cta-row">
             <button
@@ -284,7 +305,7 @@ export function ProductDetail({
             </button>
             <button
               type="button"
-              className="outline inline"
+              className={`outline inline detail-fav-btn ${favorites.includes(product.id) ? 'is-favorited' : ''}`}
               aria-label="Yêu thích"
               aria-pressed={favorites.includes(product.id)}
               onClick={() => toggleFavorite(product.id)}
@@ -293,24 +314,42 @@ export function ProductDetail({
                 size={18}
                 strokeWidth={1.6}
                 fill={favorites.includes(product.id) ? '#061737' : 'none'}
+                aria-hidden="true"
               />
             </button>
           </div>
 
-          <details open>
-            <summary>GIỚI THIỆU</summary>
-            <p>{product.description || 'Thông tin chất liệu sẽ được cập nhật.'}</p>
-          </details>
-          <details>
-            <summary>CHI TIẾT SẢN PHẨM</summary>
-            <p>
-              Danh mục: {product.category}.
-            </p>
-          </details>
-          <details>
-            <summary>BẢO QUẢN</summary>
-            <p>Xem hướng dẫn trên nhãn sản phẩm.</p>
-          </details>
+          <div className="detail-service-strip" aria-label="Cam kết dịch vụ">
+            <div>
+              <Truck size={15} strokeWidth={1.6} aria-hidden="true" />
+              <span>Giao hàng toàn quốc</span>
+            </div>
+            <div>
+              <ShieldCheck size={15} strokeWidth={1.6} aria-hidden="true" />
+              <span>Thanh toán COD</span>
+            </div>
+            <div>
+              <RefreshCw size={15} strokeWidth={1.6} aria-hidden="true" />
+              <span>Hỗ trợ đổi trả</span>
+            </div>
+          </div>
+
+          <div className="detail-accordions">
+            <details open>
+              <summary>GIỚI THIỆU</summary>
+              <p>{product.description || 'Thông tin chất liệu sẽ được cập nhật.'}</p>
+            </details>
+            <details>
+              <summary>CHI TIẾT SẢN PHẨM</summary>
+              <p>
+                Danh mục: {product.category}.
+              </p>
+            </details>
+            <details>
+              <summary>BẢO QUẢN</summary>
+              <p>Xem hướng dẫn trên nhãn sản phẩm.</p>
+            </details>
+          </div>
         </div>
       </div>
 

@@ -11,7 +11,10 @@ export function PolicyPage({ path, cms }: { path: string; cms: CMS }) {
   return <article className="legal-page">
     <nav className="legal-breadcrumb" aria-label="Đường dẫn trang"><Link href="/">Trang chủ</Link><span>/</span><span>Chính sách</span></nav>
     <header className="legal-hero"><span className="eyebrow">SCARLET ROSE · THÔNG TIN & HỖ TRỢ</span><h1>{shipping ? 'Chính sách giao nhận' : 'Chính sách đổi trả'}</h1></header>
-    <nav className="legal-page-links"><Link href={SHIPPING_PATH}>Giao nhận</Link><Link href={RETURNS_PATH}>Đổi trả</Link></nav>
+    <nav className="legal-page-links" aria-label="Chính sách mua sắm">
+      <Link href={SHIPPING_PATH} aria-current={shipping ? 'page' : undefined}>Giao nhận</Link>
+      <Link href={RETURNS_PATH} aria-current={!shipping ? 'page' : undefined}>Đổi trả</Link>
+    </nav>
     <div className="legal-sections">{(Object.keys(POLICY_PROFILES) as ProfileKey[]).map(key => {
       const profile = cms.settings.commerce_policies?.[key];
       const s = profile?.shipping, r = profile?.returns;

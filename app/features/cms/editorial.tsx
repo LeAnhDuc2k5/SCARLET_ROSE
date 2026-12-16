@@ -191,12 +191,19 @@ export function Editorial({ path, cms }: { path: string; cms: CMS }) {
           </div>
         </section>
       ) : (
-        <section className="narrow">
-          <h1>Không tìm thấy trang</h1>
-          <div className="narrow-actions">
-            <Link className="outline" href="/">
-              Về trang chủ
-            </Link>
+        <section className="narrow system-state-page">
+          <div className="state-card">
+            <span className="eyebrow">404 · SCARLET ROSE</span>
+            <h1>Không tìm thấy trang</h1>
+            <p className="state-card-copy">Nội dung bạn đang tìm hiện không khả dụng hoặc đã được di chuyển.</p>
+            <div className="narrow-actions">
+              <Link className="solid" href="/">
+                Về trang chủ
+              </Link>
+              <Link className="outline" href="/danh-muc/nu">
+                Xem sản phẩm
+              </Link>
+            </div>
           </div>
         </section>
       )}

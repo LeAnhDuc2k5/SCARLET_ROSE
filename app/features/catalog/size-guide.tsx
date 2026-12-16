@@ -17,30 +17,35 @@ export function SizeGuide({ setSizeGuide, sizes }: Props) {
         onClick={() => setSizeGuide(false)}
         aria-label="Đóng hướng dẫn"
       >
-        <X size={18} />
+        <X size={18} aria-hidden="true" />
       </button>
-      <h2>HƯỚNG DẪN KÍCH CỠ</h2>
-      <p style={{ fontSize: 13, color: 'var(--sr-muted)' }}>
-        Số đo cơ thể tham khảo (cm), không phải bảng size chính thức của cửa hàng.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Size</th>
-            <th>Ngực</th>
-            <th>Eo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sizes.map((v, i) => (
-            <tr key={v}>
-              <td>{v}</td>
-              <td>{82 + i * 4}</td>
-              <td>{66 + i * 4}</td>
+      <div className="modal-head-block">
+        <span className="eyebrow">ATELIER FIT GUIDE</span>
+        <h2>HƯỚNG DẪN KÍCH CỠ</h2>
+        <p className="modal-subtitle">
+          Số đo cơ thể tham khảo (cm), không phải bảng size chính thức của cửa hàng.
+        </p>
+      </div>
+      <div className="guide-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Size</th>
+              <th>Ngực (cm)</th>
+              <th>Eo (cm)</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sizes.map((v, i) => (
+              <tr key={v}>
+                <td><strong>{v}</strong></td>
+                <td>{82 + i * 4}</td>
+                <td>{66 + i * 4}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   </>);
 }

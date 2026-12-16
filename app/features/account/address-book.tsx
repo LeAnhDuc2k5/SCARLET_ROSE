@@ -47,12 +47,13 @@ export function AddressBook({ addresses, busy, run, check, setAddresses, uid, se
 
       {addresses.length > 0 ? (
         <div className="address-list">
-          {addresses.map((a) => (
+          {addresses.map((a, idx) => (
             <div className="address-item" key={a.id}>
               <div className="address-item-body">
                 <div className="address-item-head">
                   <strong>{a.recipient}</strong>
                   <span className="address-phone">{a.phone}</span>
+                  {idx === 0 && <span className="address-badge">Ưu tiên</span>}
                 </div>
                 <p className="address-line">{a.address}</p>
               </div>
@@ -68,14 +69,17 @@ export function AddressBook({ addresses, busy, run, check, setAddresses, uid, se
                   })
                 }
               >
-                <Trash2 size={14} strokeWidth={1.7} />
+                <Trash2 size={14} strokeWidth={1.7} aria-hidden="true" />
                 <span>Xóa</span>
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <p className="address-empty">Chưa có địa chỉ giao hàng nào được lưu.</p>
+        <div className="address-empty-box">
+          <MapPin size={18} strokeWidth={1.6} aria-hidden="true" />
+          <p className="address-empty">Chưa có địa chỉ giao hàng nào được lưu.</p>
+        </div>
       )}
 
       {formVisible && (

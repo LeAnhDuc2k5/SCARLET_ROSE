@@ -2,6 +2,7 @@
 
 import type { Session } from '@supabase/supabase-js';
 import {
+  Check,
   CheckCircle2,
   ChevronRight,
   Heart,
@@ -213,8 +214,8 @@ export default function Account({
 
   return (
     <section className="account-layout">
-      <div className="account-card">
-        <div>
+      <div className="account-card auth-form-card">
+        <div className="auth-card-head">
           <span className="eyebrow">SCARLET ROSE MEMBER</span>
           <h1>
             {reset
@@ -225,6 +226,15 @@ export default function Account({
                   ? 'ĐĂNG KÝ'
                   : 'ĐĂNG NHẬP'}
           </h1>
+          <p className="auth-card-intro">
+            {reset
+              ? 'Tạo mật khẩu mới an toàn cho tài khoản của bạn.'
+              : forgot
+                ? 'Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.'
+                : register
+                  ? 'Tạo tài khoản thành viên để trải nghiệm mua sắm tinh tế hơn.'
+                  : 'Chào mừng trở lại. Đăng nhập để quản lý đơn hàng và danh sách yêu thích.'}
+          </p>
         </div>
 
         {!forgot && !reset && <GoogleSignIn register={register} busy={busy} loading={googleBusy} onClick={googleSignIn} />}
@@ -233,26 +243,32 @@ export default function Account({
           {register && (
             <label>
               Họ và tên
-              <input name="name" required autoComplete="name" />
+              <input name="name" required autoComplete="name" placeholder="Nhập họ và tên của bạn" />
             </label>
           )}
           {!reset && (
             <label>
               Email
-              <input name="email" required type="email" autoComplete="email" />
+              <input name="email" required type="email" autoComplete="email" placeholder="name@example.com" />
             </label>
           )}
           {!forgot && (
-            <label>
-              Mật khẩu
-              <input
-                name="password"
-                required
-                minLength={register || reset ? 12 : undefined}
-                type="password"
-                autoComplete={register || reset ? 'new-password' : 'current-password'}
-              />
-            </label>
+            <div className="auth-field-group">
+              <label>
+                Mật khẩu
+                <input
+                  name="password"
+                  required
+                  minLength={register || reset ? 12 : undefined}
+                  type="password"
+                  autoComplete={register || reset ? 'new-password' : 'current-password'}
+                  placeholder={register || reset ? 'Tối thiểu 12 ký tự' : 'Nhập mật khẩu'}
+                />
+              </label>
+              {(register || reset) && (
+                <small className="field-hint">Mật khẩu cần tối thiểu 12 ký tự để đảm bảo bảo mật.</small>
+              )}
+            </div>
           )}
           <button className="solid" disabled={busy || (reset && !session)}>
             {busy
@@ -266,30 +282,52 @@ export default function Account({
                     : 'Đăng nhập'}
           </button>
           {message && (
-            <p className="status-note" role="status">
+            <p className="status-note auth-status-note" role="status">
               {message}
             </p>
           )}
         </form>
 
         <div className="account-links">
-          <Link href="/customer/forgot">Quên mật khẩu?</Link>
+          {!forgot && <Link href="/customer/forgot">Quên mật khẩu?</Link>}
+          {forgot && <Link href="/customer/login">Quay lại đăng nhập</Link>}
+          {!register && !forgot && !reset && (
+            <Link href="/customer/register">Chưa có tài khoản? Đăng ký</Link>
+          )}
+          {register && (
+            <Link href="/customer/login">Đã có tài khoản? Đăng nhập</Link>
+          )}
         </div>
       </div>
 
-      <div className="account-card">
-        <div>
+      <div className="account-card auth-brand-card">
+        <div className="auth-brand-content">
           <span className="eyebrow">BESPOKE · MADE JUST FOR YOU</span>
-          <h2>Khách hàng mới</h2>
-          <p style={{ color: 'var(--sr-muted)', marginTop: 8 }}>
+          <h2>{register ? 'Thành viên SCARLET ROSE' : 'Khách hàng mới'}</h2>
+          <p className="auth-brand-copy">
             Khám phá thời trang nữ SCARLET ROSE, lưu danh sách yêu thích và theo dõi đơn hàng dễ dàng.
           </p>
+          <span className="auth-brand-rule" aria-hidden="true" />
+          <ul className="auth-benefits">
+            <li>
+              <Check size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Lưu trữ sổ địa chỉ để đặt hàng nhanh chóng</span>
+            </li>
+            <li>
+              <Check size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Theo dõi trạng thái đơn hàng & mã vận đơn trực tuyến</span>
+            </li>
+            <li>
+              <Check size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Đồng bộ sản phẩm yêu thích và giỏ hàng trên mọi thiết bị</span>
+            </li>
+          </ul>
         </div>
-        <div className="narrow-actions">
-          <Link className="solid" href="/customer/register">
+        <div className="narrow-actions auth-brand-actions">
+          <Link className="solid auth-btn-light" href="/customer/register">
             ĐĂNG KÝ
           </Link>
-          <Link className="outline" href="/customer/login">
+          <Link className="outline auth-btn-ghost" href="/customer/login">
             Đăng nhập
           </Link>
         </div>
