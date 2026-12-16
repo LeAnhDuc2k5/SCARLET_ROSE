@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowRight, Scissors, Sparkles, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { type Product } from '../catalog/types';
 import { promo } from '../cms/media';
@@ -29,13 +30,14 @@ export function HomePage({ banners, products, renderCard }: Props) {
         </div>
         <div className="section-footer">
           <Link className="outline" href="/danh-muc/nu">
-            Xem tất cả
+            <span>Xem tất cả</span>
+            <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
           </Link>
         </div>
       </section>
 
       <section className="atelier-strip" aria-label="Triết lý thiết kế">
-        <div>
+        <div className="atelier-lead">
           <span className="eyebrow">ATELIER PHILOSOPHY</span>
           <h2 className="atelier-strip-title">BESPOKE · MADE JUST FOR YOU</h2>
           <p>
@@ -45,14 +47,26 @@ export function HomePage({ banners, products, renderCard }: Props) {
         </div>
         <div className="atelier-pillars">
           <div className="atelier-pillar">
+            <div className="atelier-pillar-top">
+              <span className="atelier-pillar-icon" aria-hidden="true"><Scissors size={16} strokeWidth={1.6} /></span>
+              <span className="atelier-pillar-num" aria-hidden="true">01</span>
+            </div>
             <strong>Phom dáng</strong>
             <span>Cắt may chuẩn mực, tôn dáng tự nhiên.</span>
           </div>
           <div className="atelier-pillar">
+            <div className="atelier-pillar-top">
+              <span className="atelier-pillar-icon" aria-hidden="true"><Sparkles size={16} strokeWidth={1.6} /></span>
+              <span className="atelier-pillar-num" aria-hidden="true">02</span>
+            </div>
             <strong>Chất liệu</strong>
             <span>Tuytsi, lụa và tweed chọn lọc kỹ lưỡng.</span>
           </div>
           <div className="atelier-pillar">
+            <div className="atelier-pillar-top">
+              <span className="atelier-pillar-icon" aria-hidden="true"><Truck size={16} strokeWidth={1.6} /></span>
+              <span className="atelier-pillar-num" aria-hidden="true">03</span>
+            </div>
             <strong>Dịch vụ COD</strong>
             <span>Kiểm tra đơn và giao hàng toàn quốc.</span>
           </div>
@@ -78,7 +92,8 @@ export function HomePage({ banners, products, renderCard }: Props) {
         <div className="grid">{products.slice(1, 5).map(renderCard)}</div>
         <div className="section-footer">
           <Link className="outline" href="/danh-muc/nu">
-            Xem tất cả
+            <span>Xem tất cả</span>
+            <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
           </Link>
         </div>
       </section>

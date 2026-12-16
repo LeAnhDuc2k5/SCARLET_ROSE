@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowUpDown, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, Heart, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import Link from 'next/link';
 import type { CMS } from '../cms/types';
 import { colorName } from './colors';
 import { type Product } from './types';
@@ -273,7 +274,26 @@ export function ProductListing({
 
         {!listing.length && (
           <div className="empty-state">
-            <p>Không có sản phẩm phù hợp.</p>
+            <span className="empty-state-icon" aria-hidden="true">
+              {isFav ? <Heart size={24} strokeWidth={1.5} /> : <SearchX size={24} strokeWidth={1.5} />}
+            </span>
+            <p className="empty-state-title">Không có sản phẩm phù hợp.</p>
+            <p className="empty-state-sub">
+              {isFav
+                ? 'Lưu lại những thiết kế yêu thích để dễ dàng xem lại khi cần.'
+                : 'Hãy thử điều chỉnh bộ lọc hoặc khám phá toàn bộ bộ sưu tập SCARLET ROSE.'}
+            </p>
+            <div className="empty-state-actions">
+              {hasAnyActive ? (
+                <button type="button" className="outline" onClick={clearAllFilters}>
+                  Đặt lại bộ lọc
+                </button>
+              ) : (
+                <Link className="outline" href="/danh-muc/nu">
+                  Khám phá bộ sưu tập
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </section>

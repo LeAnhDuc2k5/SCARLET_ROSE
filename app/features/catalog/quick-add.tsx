@@ -22,27 +22,37 @@ type Props = {
 export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes, size, setSize, error, cartReady, addToCart }: Props) {
   const selectedColor = color || quickProduct.colors[0];
   const available = colorInStock(quickProduct, selectedColor);
+  const selectedStock = size ? variantStock(quickProduct, size, selectedColor) : null;
+  const isSale = quickProduct.original_price !== undefined && quickProduct.original_price > quickProduct.price;
   return (<>
     <div className="shade" onClick={() => setQuickProduct(null)} />
-    <div className="modal" role="dialog" aria-modal="true" aria-label={quickProduct.name}>
+    <div className="modal quick-add-modal" role="dialog" aria-modal="true" aria-label={quickProduct.name}>
       <button
         type="button"
         className="icon close"
         onClick={() => setQuickProduct(null)}
         aria-label="Đóng"
       >
-        <X size={18} />
+        <X size={18} aria-hidden="true" />
       </button>
-      <div>
-        <span className="eyebrow">CHỌN NHANH</span>
-        <h2>{quickProduct.name}</h2>
-        <p style={{ fontWeight: 700, color: 'var(--sr-navy)', fontSize: 16, marginTop: 6 }}>
-          {money(quickProduct.price)}
-        </p>
+      <div className="quick-add-head">
+        {quickProduct.images[0] && (
+          <img className="quick-add-thumb" src={quickProduct.images[0]} alt={quickProduct.name} />
+        )}
+        <div className="quick-add-meta">
+          <span className="eyebrow">CHỌN NHANH</span>
+          <h2>{quickProduct.name}</h2>
+          <div className="price-group quick-add-price">
+            <strong>{money(quickProduct.price)}</strong>
+            {isSale && quickProduct.original_price !== undefined && (
+              <del>{money(quickProduct.original_price)}</del>
+            )}
+          </div>
+        </div>
       </div>
       <div>
-        <p className="option-label" style={{ marginBottom: 8 }}>
-          Màu sắc: {colorName(color || quickProduct.colors[0], quickProduct)}
+        <p className="option-label" style={{ marginBottom: 10 }}>
+          Màu sắc: <span className="option-value">{colorName(color || quickProduct.colors[0], quickProduct)}</span>
         </p>
         <div className="choices">
           {quickProduct.colors.map((c) => (
@@ -60,7 +70,7 @@ export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes
         </div>
       </div>
       <div>
-        <p className="option-label" style={{ marginBottom: 8 }}>
+        <p className="option-label" style={{ marginBottom: 10 }}>
           Kích cỡ
         </p>
         <div className="sizes">
@@ -78,8 +88,14 @@ export function QuickAdd({ setQuickProduct, quickProduct, color, setColor, sizes
           ))}
         </div>
       </div>
-      {!available && <p className="stock-status error" role="status">Màu này đã hết hàng.</p>}
-      {error && <p className="error">{error}</p>}
+      {!available ? (
+        <p className="stock-status error stock-out" role="status">Màu này đã hết hàng.</p>
+      ) : selectedStock !== null && (
+        <p className={`stock-status ${selectedStock > 0 ? 'stock-in' : 'error stock-out'}`} role="status">
+          {selectedStock > 0 ? `Còn ${selectedStock} sản phẩm` : 'Size này đã hết hàng.'}
+        </p>
+      )}
+      {error && <p className="error detail-error-banner" role="alert">{error}</p>}
       <button
         type="button"
         className="solid"

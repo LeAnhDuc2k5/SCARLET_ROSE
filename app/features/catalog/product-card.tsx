@@ -35,7 +35,7 @@ export function ProductCard({
           <span className="new">NEW</span>
           {isSale && discountPct > 0 && <span className="sale-badge">-{discountPct}%</span>}
         </div>
-        {!!p.video_urls?.length && <span className="product-video-badge"><Video size={13} /> Video</span>}
+        {!!p.video_urls?.length && <span className="product-video-badge"><Video size={13} aria-hidden="true" /> Video</span>}
       </Link>
 
       <div className="card-meta">
@@ -47,13 +47,15 @@ export function ProductCard({
         <button
           type="button"
           aria-label="Yêu thích"
-          className="icon heart"
+          aria-pressed={isFavorite}
+          className={`icon heart ${isFavorite ? 'is-favorited' : ''}`}
           onClick={() => onToggleFavorite(p.id)}
         >
           <Heart
-            size={18}
+            size={17}
             strokeWidth={1.6}
             fill={isFavorite ? '#061737' : 'none'}
+            aria-hidden="true"
           />
         </button>
       </div>
@@ -75,7 +77,7 @@ export function ProductCard({
           aria-label="Chọn size"
           onClick={() => onQuickAdd(p)}
         >
-          <ShoppingBag size={17} strokeWidth={1.6} />
+          <ShoppingBag size={16} strokeWidth={1.6} aria-hidden="true" />
         </button>
       </div>
     </article>

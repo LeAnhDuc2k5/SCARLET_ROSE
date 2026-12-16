@@ -20,10 +20,10 @@ type StoreHeaderProps = {
 };
 
 const navItems = [
-  { label: 'SẢN PHẨM', href: '/danh-muc/nu', hasMega: true },
-  { label: 'BỘ SƯU TẬP', href: '/lookbook', hasMega: false },
-  { label: 'LIFESTYLE', href: '/lifestyle', hasMega: false },
-  { label: 'VỀ CHÚNG TÔI', href: '/about', hasMega: false },
+  { label: 'SẢN PHẨM', href: '/danh-muc/nu', hasMega: true, match: (p: string) => p.startsWith('/danh-muc') || p.startsWith('/sanpham') },
+  { label: 'BỘ SƯU TẬP', href: '/lookbook', hasMega: false, match: (p: string) => p.startsWith('/lookbook') },
+  { label: 'LIFESTYLE', href: '/lifestyle', hasMega: false, match: (p: string) => p.startsWith('/lifestyle') },
+  { label: 'VỀ CHÚNG TÔI', href: '/about', hasMega: false, match: (p: string) => p === '/about' || p.startsWith('/about/') || p === '/lien-he' },
 ];
 
 export function StoreHeader({
@@ -102,80 +102,104 @@ export function StoreHeader({
           </div>
 
           <nav className={`header-nav ${mobileOpen ? 'open' : ''}`} aria-label="Điều hướng chính">
-            {navItems.map((item, i) => (
-              <div className="navitem" key={item.label}>
-                <Link href={item.href}>{item.label}</Link>
-                {item.hasMega && (
-                  <button
-                    type="button"
-                    className="mobile-expand"
-                    aria-label={`Mở danh mục ${item.label}`}
-                    onClick={() => setMobileGroup(mobileGroup === i ? -1 : i)}
-                  >
-                    {mobileGroup === i ? '−' : '+'}
-                  </button>
-                )}
-                {item.hasMega && (
-                  <div className={`mega ${mobileGroup === i ? 'expanded' : ''}`}>
-                    <div className="mega-col">
-                      <span className="mega-heading">NỔI BẬT</span>
-                      <Link href="/danh-muc/nu">Tất cả sản phẩm</Link>
-                      <Link href="/danh-muc/nu/new">New Arrival</Link>
-                      <Link href="/danh-muc/nu/sale">Ưu đãi đặc biệt</Link>
-                    </div>
-                    <div className="mega-col">
-                      <span className="mega-heading">DANH MỤC</span>
-                      <div className="mega-links-grid">
-                        {cms.categories.map((c) => (
-                          <Link key={c.slug} href={`/danh-muc/nu/${c.slug}`}>
-                            {c.name}
-                          </Link>
-                        ))}
+            {navItems.map((item, i) => {
+              const isActive = item.match(pathname);
+              return (
+                <div className={`navitem ${isActive ? 'is-active' : ''}`} key={item.label}>
+                  <Link href={item.href} aria-current={isActive ? 'page' : undefined}>
+                    {item.label}
+                  </Link>
+                  {item.hasMega && (
+                    <button
+                      type="button"
+                      className="mobile-expand"
+                      aria-label={`Mở danh mục ${item.label}`}
+                      aria-expanded={mobileGroup === i}
+                      onClick={() => setMobileGroup(mobileGroup === i ? -1 : i)}
+                    >
+                      {mobileGroup === i ? '−' : '+'}
+                    </button>
+                  )}
+                  {item.hasMega && (
+                    <div className={`mega ${mobileGroup === i ? 'expanded' : ''}`}>
+                      <div className="mega-col">
+                        <span className="mega-heading">NỔI BẬT</span>
+                        <Link href="/danh-muc/nu">Tất cả sản phẩm</Link>
+                        <Link href="/danh-muc/nu/new">New Arrival</Link>
+                        <Link href="/danh-muc/nu/sale">Ưu đãi đặc biệt</Link>
+                      </div>
+                      <div className="mega-col">
+                        <span className="mega-heading">DANH MỤC</span>
+                        <div className="mega-links-grid">
+                          {cms.categories.map((c) => (
+                            <Link key={c.slug} href={`/danh-muc/nu/${c.slug}`}>
+                              {c.name}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="mega-feature">
+                        <div>
+                          <span className="eyebrow">ATELIER EDIT</span>
+                          <strong>SCARLET roSE</strong>
+                          <p>Thiết kế nữ thanh lịch, cắt may chuẩn phom dáng đương đại.</p>
+                        </div>
+                        <Link className="outline" href="/lookbook">
+                          Xem Lookbook
+                        </Link>
                       </div>
                     </div>
-                    <div className="mega-feature">
-                      <div>
-                        <span className="eyebrow">ATELIER EDIT</span>
-                        <strong>SCARLET roSE</strong>
-                        <p>Thiết kế nữ thanh lịch, cắt may chuẩn phom dáng đương đại.</p>
-                      </div>
-                      <Link className="outline" href="/lookbook">
-                        Xem Lookbook
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           <BrandLogo brand={cms.settings.brand} logoUrl={cms.settings.logo_url} />
 
           <div className="actions">
             <form className="header-search" onSubmit={handleSubmit} role="search">
-              <Search size={16} strokeWidth={1.6} />
+              <Search size={15} strokeWidth={1.6} aria-hidden="true" />
               <input
                 aria-label="Tìm kiếm"
                 placeholder="TÌM KIẾM SẢN PHẨM"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
               />
+              {query && (
+                <button
+                  type="button"
+                  className="header-search-clear"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  onClick={() => onQueryChange('')}
+                >
+                  <X size={13} strokeWidth={1.8} />
+                </button>
+              )}
             </form>
 
-            <Link className="icon desktop-only" href="/about" aria-label="Hỗ trợ">
-              <Headphones size={19} strokeWidth={1.6} />
+            <Link
+              className={`icon desktop-only ${pathname === '/about' || pathname === '/lien-he' ? 'is-active' : ''}`}
+              href="/about"
+              aria-label="Hỗ trợ"
+            >
+              <Headphones size={19} strokeWidth={1.6} aria-hidden="true" />
             </Link>
 
             <Link
-              className="icon"
+              className={`icon ${pathname.startsWith('/customer') ? 'is-active' : ''}`}
               href={isSignedIn ? '/customer/account' : '/customer/login'}
               aria-label="Tài khoản"
             >
-              <UserRound size={19} strokeWidth={1.6} />
+              <UserRound size={19} strokeWidth={1.6} aria-hidden="true" />
             </Link>
 
-            <Link className="icon" href="/yeuthich" aria-label="Yêu thích">
-              <Heart size={19} strokeWidth={1.6} />
+            <Link
+              className={`icon ${pathname === '/yeuthich' ? 'is-active' : ''}`}
+              href="/yeuthich"
+              aria-label="Yêu thích"
+            >
+              <Heart size={19} strokeWidth={1.6} aria-hidden="true" />
             </Link>
 
             <button
@@ -184,8 +208,8 @@ export function StoreHeader({
               onClick={onOpenCart}
               aria-label="Giỏ hàng"
             >
-              <ShoppingBag size={19} strokeWidth={1.6} />
-              <b>{cartCount}</b>
+              <ShoppingBag size={19} strokeWidth={1.6} aria-hidden="true" />
+              <b data-empty={cartCount === 0 ? 'true' : undefined}>{cartCount}</b>
             </button>
           </div>
         </div>

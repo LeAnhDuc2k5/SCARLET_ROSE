@@ -23,6 +23,11 @@ export function ProductLightbox({ setZoom, product, activeImage, setActiveImage 
         <X size={20} />
       </button>
       <img src={product.images[activeImage] || product.images[0]} alt={product.name} />
+      {product.images.length > 1 && (
+        <span className="lightbox-counter" aria-live="polite">
+          {activeImage + 1} / {product.images.length}
+        </span>
+      )}
       <button
         type="button"
         className="prev"
